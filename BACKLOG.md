@@ -15,6 +15,11 @@ Headless Playwright (Chrome) lokalt mot `http.server` med låtsad klocka, skript
 - mvp Fotografvy: en förfrågan vars önskade datum alla passerat visade Bekräfta och lät fotografen boka ett datum bakåt i tiden (återbesök tre veckor efter demodatan: 3 passerade datum i listan). Nu visas "Alla önskade datum har passerat." och bara Avböj; vid delvis passerade går bara de kvarvarande att välja, med sin ursprungliga ordning (2., 3.). Samma regel som cal och mobil fick 2026-11-25.
 - mvp demodatan: BF-1041 fick samma måndag två gånger när demon startade en tisdag (5 dagar fram blev söndag och flyttades till måndag, 6 dagar fram var samma måndag). Nu räknas vardagar, som i de andra demona: tre olika datum.
 
+## Rättat 2026-12-08, helgdagar (grenen `natt3/2026-12-08`)
+Headless Playwright (Chrome) lokalt med låtsad klocka 22 december 2026 kl. 09, 390 px. Skriptet `helg.js` i `%TEMP%\aifabriken-lanes\natt3-bokningssystem\`: före 7 fynd, efter 0 (före: sex bokningsbara helgdagar och en etikett utan helgdagens namn). Testerna 20 av 20 (3 nya i `test/helgdag.test.js`).
+- mvp och mobil: röda dagar gick att välja, i mvp juldagen, nyårsdagen och trettondedag jul, i mobil nyårsafton, nyårsdagen och trettondedag jul. Julafton och nyårsafton var stängda i mvp bara för att låtsasfunktionen råkade markera dem fulla. Nu stänger `helgdag.js` röda dagar plus midsommar-, jul- och nyårsafton i båda; mvp:s datumknapp läser upp helgdagens namn ("tors 24 dec., julafton, ej bokningsbar").
+- Google- och Cal-demon är orörda: de återskapar verktygen som de är.
+
 ## Rättat 2026-11-25, inställningspass (grenen `prefs/2026-11-25`)
 Headless Playwright (Chromium) lokalt, 14 vyer: mörkt läge, reducerad rörelse, 200 % textzoom i 1280 och 390 px, Windows kontrastläge (`forcedColors`). Sajten har inget mörkt läge och deklarerar inget `color-scheme`, så mörkt läge ger samma ljusa sidor; inget lades till. Skriptet `prefs.js` i `%TEMP%\aifabriken-lanes\prefs-bildfab\`: 24 fynd före, 4 efter (de kvarvarande nedan och i P3). Restidstesterna 17 av 17.
 - Reducerad rörelse: telefonnotisen i cal och mobil animerades, reglagen gled och mvp Nästa rullade mjukt. Nu av med `prefers-reduced-motion: reduce`; samma villkor på mobilens tryck på notisen.

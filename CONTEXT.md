@@ -7,8 +7,9 @@ Demos som jämför bokningslösningar för Bildfabriken (bildfab.se, Umeå, 2 fo
 | Host | GitHub Pages, `buildapp.se/bildfab/`, repo `buildapp-se/bildfab` (publikt, krävs för Pages). Alla sidor `noindex, nofollow`. |
 | Stack | Statisk HTML + vanilla JS, inget bygge. Demodata i localStorage. |
 | Sidor | `index.html` jämförelse och kostnader, `google/` och `cal/` återskapade flöden, `mvp/` förfrågningsskiss, `mobil/` två telefoner (mäklare + fotograf) med pling och ja/nej. |
+| Helgdagar | `helgdag.js`: svenska röda dagar plus midsommar-, jul- och nyårsafton, stänger dagarna i mvp och mobil. Google- och Cal-demon är orörda, de återskapar verktygen. Laddas som `helgdag.js?v=...`. |
 | Restid | `restid.js`: Nominatim + OSRM-demo, bara för demo. Sidorna laddar den som `restid.js?v=...`: Cloudflare framför buildapp.se cachar JS (max-age 14400), så HTML blev ny men skriptet gammalt efter deploy 2026-11-24. Byt `v` när filen ändras. |
-| Tester | `node --test test/restid.test.js` (låtsad fetch, inga nätanrop). Mutationstest: `npm i --no-save @stryker-mutator/core && npx stryker run`. |
+| Tester | `node --test test/restid.test.js test/helgdag.test.js` (låtsad fetch, inga nätanrop; `node --test test/` faller i Node 24 på Windows). Mutationstest: `npm i --no-save @stryker-mutator/core && npx stryker run`. |
 | Ramning | Zonen sätter `frame-ancestors 'none'`, så `mobil/index.html` laddar `app.html` som `srcdoc`, inte `src`. Rollen läses från iframens `name`. |
 | Bilder | `mvp/assets/` kommer från bildfab.se. Publicerade på Patriks begäran 2026-10-28 för att visa ägaren. Sedan 2026-11-25 nedskalade WebP (kort 720x540, hero 800 och 1600 px breda, `og.jpg` 1200x630); originalen i jpg finns i git-historiken före `851e34d`. |
 | Typsnitt | Roboto, Roboto Mono och Inter som variabla latin-woff2 i `fonts/` med preload och `font-display: swap`, inga anrop till Google Fonts. Pilar och rutsymboler utanför latin ritas med systemtypsnittet. |
@@ -54,7 +55,7 @@ graph LR
 - Frontend: statisk HTML och vanilla JS, inget bygge
 - Data: demodata i localStorage per webbläsare
 - Restid: `restid.js` mot Nominatim och OSRM:s demoserver, bara för demo
-- Tester: `test/restid.test.js` (node:test) för `restid.js`; sidskripten saknar tester i repot (scenarioskript i Playwright ligger utanför, se HANDOFF)
+- Tester: `test/restid.test.js` och `test/helgdag.test.js` (node:test) för `restid.js` och `helgdag.js`; sidskripten saknar tester i repot (scenarioskript i Playwright ligger utanför, se HANDOFF)
 - Hosting: GitHub Pages, `buildapp.se/bildfab/`
 
 ## Audits
