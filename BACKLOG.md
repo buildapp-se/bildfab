@@ -10,6 +10,12 @@ Från granskningen 2026-10-28. P1 rättat samma dag.
 - mobil/ i 390 px: CLS 0,229 (före och efter 2026-11-25). Länkarna i sidhuvudet radbryts från två till tre rader när Roboto Mono ersätter reservtypsnittet (Consolas i Chromium på Windows). Mätt bara i Chromium på Windows; i telefoner är reservtypsnittet ett annat och skiftet är inte mätt. Val: `font-display: optional` (inget skift, men reservtypsnitt vid första besöket på långsamt nät) eller reserverad höjd på raden. Smakfråga, lämnad.
 - mobil/ vid 200 % zoom i 390 px (195 CSS px): 27 px sidledsscroll, för telefonramarna krymper aldrig under 60 % (249 px breda). Ett lägre golv gör texten i telefonerna mindre, vilket motverkar zoomen; `app.html` går att öppna direkt och har ingen sidledsscroll. Smakfråga, lämnad.
 
+## Rättat 2026-12-08, nattpass 6 (grenen `natt6/2026-12-08`)
+Headless Playwright (Chrome) lokalt mot `http.server`, 390 px, låtsad klocka 22 och 28 december 2026. Skriptet `mobil.js` i `%TEMP%\aifabriken-lanes\natt6-bildfab\`: före 3 fynd, efter 0. `smoke.js` (alla sju vyer, 390 och 1440 px): inga JS-fel, ingen sidledsscroll. Testerna 20 av 20.
+- mobil mäklare: rubriken för steg 4 tappade numret när en dag valts ("Tid · onsdag 23 december" mellan "3 · Dag" och "5 · Du"). Nu "4 · Tid · onsdag 23 december".
+- mobil mäklare: dagknapparna lästes upp som "ons 23" utan månad, och stängda dagar utan skäl. Nu `aria-label` med hela datumet, helgdagens namn och "inga lediga tider", som mvp:s datumknappar.
+- mobil Mina bokningar: en förfrågan vars dag passerat utan svar visade "Väntar på svar", fast inget längre går att svara på (sedan `cee0a17`). Nu "Obesvarad".
+
 ## Rättat 2026-12-08, nattpass (grenen `natt3/2026-12-08`)
 Headless Playwright (Chrome) lokalt mot `http.server` med låtsad klocka, skripten `past.js`, `past390.js` och `past2.js` i `%TEMP%\aifabriken-lanes\natt3-bildfab\`. Före: båda faller, efter: båda gröna. Restidstesterna 17 av 17.
 - mvp Fotografvy: en förfrågan vars önskade datum alla passerat visade Bekräfta och lät fotografen boka ett datum bakåt i tiden (återbesök tre veckor efter demodatan: 3 passerade datum i listan). Nu visas "Alla önskade datum har passerat." och bara Avböj; vid delvis passerade går bara de kvarvarande att välja, med sin ursprungliga ordning (2., 3.). Samma regel som cal och mobil fick 2026-11-25.
