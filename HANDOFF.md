@@ -1,5 +1,5 @@
 ---
-reviewedAt: 2026-11-25
+reviewedAt: 2026-12-08
 ---
 # Handoff
 
@@ -46,3 +46,5 @@ Verifierat lokalt i Chromium: axe-core färgkontrast och scrollable-region-focus
 **2026-11-25, webbläsarpass** (worktree `C:\dev\_wt\bildfab-1125x`, grenen `xb/2026-11-25`, borttagen efter push): flödena i WebKit (Playwright, iPhone 13-profil) och Firefox 1440 px jämförda med Chromium, se BACKLOG "webbläsarpass". Ingen skillnad mellan motorerna; två iPhone-fel rättade (fält under 16 px, Skicka-raden över flikraden). Skripten `xb.js` och `ios.js` ligger i `%TEMP%\aifabriken-lanes\xb-bildfab\`. Ingen riktig iPhone provad.
 
 **2026-11-25, inställningspass** (worktree `C:\dev\_wt\bildfab-1125t`, grenen `prefs/2026-11-25`): mörkt läge, reducerad rörelse, 200 % zoom i 1280 och 390 px, kontrastläge och svensk text på alla sidor, se BACKLOG "inställningspass". Skripten `prefs.js` och `text.js` ligger i `%TEMP%\aifabriken-lanes\prefs-bildfab\`, lokalt mot `http.server`. Inget mörkt läge finns och inget lades till. Kvar: mobil/ vid 200 % zoom i 390 px (smakfråga, P3). Pushad till main som `ef8e512`; Pages-deployen föll två gånger på GitHubs serverfel (500 och 502 vid "Creating Pages deployment"), så ändringen var inte live 17:16. Nästa push eller en ny körning av `pages-build-deployment` publicerar den.
+
+**2026-12-08, nattpass** (worktree `C:\dev\_wt\bildfab-1208o`, grenen `natt3/2026-12-08`): inga agentbara punkter i BACKLOG (alla P3 kräver Bildfab, inloggning eller smakval). Två fel i mvp Fotografvy hittade med låtsad klocka och rättade, se BACKLOG "nattpass". Live låg kvar på den senaste lyckade Pages-deployen (2026-11-25 12:05), före prefs-passet, för de tre senare föll; den här pushen publicerar även prefs-ändringarna.
