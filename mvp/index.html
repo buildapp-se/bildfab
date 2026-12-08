@@ -384,6 +384,7 @@ footer div { max-width: 1200px; margin: 0 auto; display: flex; justify-content: 
 </div></footer>
 
 <script src="../restid.js?v=2026-11-25"></script>
+<script src="../helgdag.js?v=2026-12-08"></script>
 <script>
 const FOTOGRAFER = ["Fotograf A", "Fotograf B"];
 const STORE = "bildfab-demo-bokningar";
@@ -410,10 +411,10 @@ function uppskattadTid(o) {
   return h;
 }
 
-// Låtsas-tillgänglighet: helger stängda, vissa dagar fulla. Ersätts av fotografernas Google-kalendrar på riktigt.
+// Låtsas-tillgänglighet: helger och helgdagar stängda, vissa dagar fulla. Ersätts av fotografernas Google-kalendrar på riktigt.
 function tillganglighet(d) {
   const idag = new Date(); idag.setHours(0, 0, 0, 0);
-  if (d <= idag || d.getDay() === 0 || d.getDay() === 6) return "stangd";
+  if (d <= idag || d.getDay() === 0 || d.getDay() === 6 || helgdag(iso(d))) return "stangd";
   const n = (d.getDate() * 7 + d.getMonth() * 13) % 10;
   return n < 2 ? "full" : n < 4 ? "few" : "free";
 }
@@ -569,7 +570,7 @@ function ritaKalender() {
     const s = iso(d), t = tillganglighet(d), idx = valdaDatum.indexOf(s);
     const stangd = t === "stangd" || t === "full";
     html += `<button type="button" class="day ${t}${idx > -1 ? " sel" : ""}" data-d="${s}" ${stangd ? "disabled" : ""}
-      aria-pressed="${idx > -1}" aria-label="${fmtDag(s)}${stangd ? ", ej bokningsbar" : ""}">${i}${idx > -1 ? `<b>${idx + 1}</b>` : ""}${stangd ? "" : "<i></i>"}</button>`;
+      aria-pressed="${idx > -1}" aria-label="${fmtDag(s)}${helgdag(s) ? ", " + helgdag(s) : ""}${stangd ? ", ej bokningsbar" : ""}">${i}${idx > -1 ? `<b>${idx + 1}</b>` : ""}${stangd ? "" : "<i></i>"}</button>`;
   }
   grid.innerHTML = html;
   const idag = new Date(); idag.setDate(1); idag.setHours(0, 0, 0, 0);

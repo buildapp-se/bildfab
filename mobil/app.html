@@ -152,6 +152,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 16px 120px; }
 <div id="pushyta"></div>
 
 <script src="../restid.js?v=2026-11-25"></script>
+<script src="../helgdag.js?v=2026-12-08"></script>
 <script>
 const PAKET = [
   { id: "lgh", kund: "maklare", namn: "Lägenhet", min: 90, info: "Upp till 25 bilder" },
@@ -209,7 +210,7 @@ let S = ladda();
 // ponytail: räknar resa via kontoret, inte direkt mellan två jobb. Uppgradering: OSRM mellan föregående och nästa adress.
 function lediga(minLangd, datum, resaMin) {
   const d = fromIso(datum), dag = S.schema[d.getDay()];
-  if (!dag.pa || (S.ledigt || []).some(p => datum >= p.fran && datum <= p.till)) return [];
+  if (!dag.pa || helgdag(datum) || (S.ledigt || []).some(p => datum >= p.fran && datum <= p.till)) return [];
   const grans = Date.now() + 24 * 36e5, ut = [];
   const upptagna = S.bokningar.filter(b => b.datum === datum && (b.status === "pending" || b.status === "accepted"));
   // första start: när fotografen hunnit fram, avrundat uppåt till halvtimme
