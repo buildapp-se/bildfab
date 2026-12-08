@@ -259,9 +259,9 @@ function makDelar() {
   if (!tider.includes(M.tid)) M.tid = null;
   $("#tot").innerHTML = `<div><span>Fotografering</span><b>${fmtMin(p.min)}</b></div><div><span>Restid t/r</span><b>${M.restid ? fmtMin(M.restid.min * 2) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}</b></div>`;
-  $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" ${ledigaPerDag[d].length ? "" : "disabled"}><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
+  $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
   $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}">${hhmm(t)}</button>`).join("") : `<p class="none">Inga lediga tider. Välj en annan dag.</p>`;
-  $("#tidrubrik").textContent = M.datum ? `Tid · ${lang(M.datum)}` : "Tid";
+  $("#tidrubrik").textContent = M.datum ? `4 · Tid · ${lang(M.datum)}` : "4 · Tid";
   const klar = M.adress && M.datum && M.tid != null && profil;
   try { localStorage.setItem(UTKAST, JSON.stringify({ kund: M.kund, paket: M.paket, adress: M.adress, restid: M.restid, datum: M.datum, tid: M.tid })); } catch {}
   $("#skicka").disabled = !klar;
@@ -301,7 +301,7 @@ const STATUSTEXT = { pending: "Väntar på svar", accepted: "Bekräftad", reject
 function makMina() {
   const mina = profil ? S.bokningar.filter(b => b.epost === profil.epost).sort((a, b) => b.skapad - a.skapad) : [];
   $("#main").innerHTML = mina.length ? mina.map(b => `<div class="card">
-    <span class="badge ${b.status}">${STATUSTEXT[b.status]}</span>
+    <span class="badge ${b.status}">${b.status === "pending" && !oppen(b) ? "Obesvarad" : STATUSTEXT[b.status]}</span>
     <h2>${esc(paket(b.paket).namn)}</h2>
     <p><b>${esc(kort(b.datum))} · ${hhmm(b.start)}–${hhmm(b.start + b.min)}</b></p>
     <p>📍 ${esc(b.adress)}</p>
