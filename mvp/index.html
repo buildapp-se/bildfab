@@ -425,7 +425,8 @@ function laddaBokningar() {
 }
 function sparaBokningar(b) { try { localStorage.setItem(STORE, JSON.stringify(b)); } catch {} }
 function demoData() {
-  const dag = n => { const d = new Date(); d.setDate(d.getDate() + n); while (d.getDay() % 6 === 0) d.setDate(d.getDate() + 1); return iso(d); };
+  // n vardagar fram, som i de andra demona: "n dagar och sedan förbi helgen" gav samma måndag två gånger.
+  const dag = n => { const d = new Date(); for (let k = 0; k < n;) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return iso(d); };
   return [
     { ref: "BF-1041", skapad: new Date().toISOString(), status: "ny", kundtyp: "Arkitektbyrå",
       tjanst: ["Arkitekturfoto exteriör", "Interiörfoto"], tillagg: ["Drönarfoto"], adress: "Storgatan 12", ort: "Umeå",
@@ -692,8 +693,13 @@ function ritaLista() {
   $("#stats").innerHTML = `<span><b>${antal("ny")}</b>nya</span><span><b>${antal("bekraftad")}</b>bekräftade</span>`;
   if (!alla.length) { $("#list").innerHTML = `<div class="empty">Inga förfrågningar ännu.</div>`; return; }
   $("#list").innerHTML = alla.map(b => {
-    const act = b.status === "ny" ? `
-      <label>Datum<select data-f="datum">${b.datum.map((d, i) => `<option value="${d}">${i + 1}. ${fmtDag(d)}</option>`).join("")}</select></label>
+    // Bara önskade datum som inte passerat går att bekräfta (som i cal och mobil).
+    const framtida = b.datum.map((d, i) => [d, i]).filter(([d]) => d >= iso(new Date()));
+    const act = b.status === "ny" && !framtida.length ? `
+      <div>Alla önskade datum har passerat.</div>
+      <div class="links"><button class="btn ghost sm" data-a="avboj">Avböj</button></div>`
+      : b.status === "ny" ? `
+      <label>Datum<select data-f="datum">${framtida.map(([d, i]) => `<option value="${d}">${i + 1}. ${fmtDag(d)}</option>`).join("")}</select></label>
       <label>Fotograf<select data-f="fotograf">${FOTOGRAFER.map(f => `<option>${f}</option>`).join("")}</select></label>
       <div class="links"><button class="btn sm" data-a="bekrafta">Bekräfta</button><button class="btn ghost sm" data-a="avboj">Avböj</button></div>`
       : b.status === "bekraftad" ? `
