@@ -363,7 +363,8 @@ function fotTider() {
         <label><small>Till (valfritt)</small><input type="date" name="till" min="${iso(new Date())}"></label>
         <button class="btn" type="submit" style="grid-column:1/-1">Lägg till ledig dag</button>
       </form>
-      ${(S.ledigt || []).map((p, i) => { const krock = S.bokningar.filter(b => ["pending", "accepted"].includes(b.status) && b.datum >= p.fran && b.datum <= p.till).length;
+      ${(S.ledigt || []).map((p, i) => { if (p.till < iso(new Date())) return ""; // passerad period: ligger kvar i datan, index i data-ledigbort stämmer
+        const krock = S.bokningar.filter(b => ["pending", "accepted"].includes(b.status) && b.datum >= iso(new Date()) && b.datum >= p.fran && b.datum <= p.till).length;
         return `<div class="sched"><div class="d"><div><b>${esc(kort(p.fran))}${p.till !== p.fran ? ` – ${esc(kort(p.till))}` : ""}</b>
           ${krock ? `<br><small style="color:var(--no)">Obs: ${krock} bokning${krock > 1 ? "ar" : ""} ligger redan här</small>` : ""}</div>
           <button class="btn sec" style="width:auto;padding:8px 12px" data-ledigbort="${i}">Ta bort</button></div></div>`; }).join("")}
