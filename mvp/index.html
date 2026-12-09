@@ -270,7 +270,7 @@ footer div { max-width: 1200px; margin: 0 auto; display: flex; justify-content: 
                   <option>Villa / radhus</option><option>Lägenhet</option><option>Flerbostadshus</option>
                   <option>Kontor / verksamhet</option><option>Offentlig byggnad</option><option>Annat</option>
                 </select></label>
-              <label class="f"><span>Ungefärlig yta (kvm)</span><input type="number" name="yta" min="0" step="10" placeholder="t.ex. 120"></label>
+              <label class="f"><span>Ungefärlig yta (kvm)</span><input type="number" name="yta" min="0" max="100000" step="10" placeholder="t.ex. 120"></label>
             </div>
             <div class="row">
               <label class="f"><span>Antal bilder</span>
@@ -444,7 +444,9 @@ function demoData() {
 
 // Jobbtid + restid tur och retur, i stora siffror. Visas för både mäklaren och fotografen.
 const fmtMin = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h${r ? " " + r + " min" : ""}` : `${r} min`; };
+const MAX_YTA = 100000;
 function tidsblock(o) {
+  if (o.yta > MAX_YTA) return `<div class="tot"><small>Kontrollera ytan för att se total tid.</small></div>`;
   const jobb = Math.round(uppskattadTid(o) * 60);
   const resa = o.restid ? o.restid.min * 2 : 0;
   if (!jobb) return `<div class="tot"><small>Välj vad som ska fotograferas för att se total tid.</small></div>`;
@@ -452,16 +454,16 @@ function tidsblock(o) {
     <div><span>Fotografering</span><b>${fmtMin(jobb)}</b></div>
     <div><span>Restid t/r</span><b>${o.restid ? fmtMin(resa) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(jobb + resa)}</b></div>
-    <small>${o.restid ? `${o.restid.min} min enkel väg från kontoret, ${o.restid.km.toFixed(1).replace(".", ",")} km` : o.ref ? "Restid saknas för den här förfrågan." : "Restid räknas när adressen är ifylld."}</small>
+    <small>${o.restid ? `${o.restid.min} min enkel väg från kontoret, ${o.restid.km.toFixed(1).replace(".", ",")} km` : o.ref ? "Restid saknas för den här förfrågan." : restidFel ? "Restid kunde inte räknas. Förfrågan går att skicka ändå." : "Restid räknas när adressen är ifylld."}</small>
   </div>`;
 }
 
 // ---------- restid ----------
-let aktuellRestid = null, restidTimer, restidFraga = "";
+let aktuellRestid = null, restidTimer, restidFraga = "", restidFel = false;
 function uppdateraRestid() {
   clearTimeout(restidTimer);
   // Ogiltigförklara svar som redan är på väg, som i restid.js: de gäller en adress som inte längre står i fältet.
-  restidFraga = "";
+  restidFraga = ""; restidFel = false;
   const adress = [form.adress.value.trim(), form.ort.value.trim()].filter(Boolean).join(", ");
   if (form.adress.value.trim().length < 4) { $("#restid").textContent = ""; aktuellRestid = null; ritaSammanfattning(); return; }
   restidTimer = setTimeout(async () => {
@@ -474,7 +476,7 @@ function uppdateraRestid() {
       $("#restid").textContent = `🚗 Från kontoret (${KONTOR.namn}): ${restidText(r)}`;
     } catch (e) {
       if (restidFraga !== adress) return;
-      aktuellRestid = null;
+      aktuellRestid = null; restidFel = true;
       $("#restid").textContent = `🚗 Restid: ${e.message}. ${e.message === "Hittar inte adressen" ? "Kontrollera adressen." : "Försök igen om en stund."}`;
     }
     ritaSammanfattning();
@@ -505,6 +507,7 @@ function lasForm() {
 function validera(n, o) {
   if (n === 0 && !o.tjanst.length) return "Välj minst en typ av fotografering.";
   if (n === 1 && (!o.adress || !o.ort)) return "Fyll i adress och ort.";
+  if (n === 1 && o.yta > MAX_YTA) return "Kontrollera ytan, högst 100 000 kvm.";
   if (n === 2 && !o.datum.length) return "Välj minst ett önskat datum i kalendern.";
   if (n === 3) {
     if (!o.foretag || !o.namn) return "Fyll i företag och namn.";
