@@ -586,16 +586,20 @@ $("#grid").addEventListener("click", e => {
   else { $("#err").textContent = "Max tre datum. Klicka på ett valt datum för att ta bort det."; return; }
   $("#err").textContent = "";
   ritaKalender(); ritaSammanfattning();
+  $(`#grid [data-d="${d}"]`).focus(); // knappen ritades om: fokus kvar på samma dag för tangentbordet
 });
-$("#prev").onclick = () => { visadManad.setMonth(visadManad.getMonth() - 1); ritaKalender(); };
+$("#prev").onclick = () => { visadManad.setMonth(visadManad.getMonth() - 1); ritaKalender(); if ($("#prev").disabled) $("#next").focus(); };
 $("#next").onclick = () => { visadManad.setMonth(visadManad.getMonth() + 1); ritaKalender(); };
 
 $("#fwd").onclick = () => {
   const fel = validera(steg, lasForm());
   if (fel) { $("#err").textContent = fel; return; }
-  steg++; visaSteg(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  steg++; visaSteg(); fokusSteg(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 };
-$("#back").onclick = () => { steg--; visaSteg(); };
+$("#back").onclick = () => { steg--; visaSteg(); fokusSteg(); };
+// Nästa och Föregående göms på sista och första steget, och nya steget ligger ovanför knapparna:
+// flytta fokus till stegets första rubrik, så att tangentbordet och skärmläsaren börjar där.
+function fokusSteg() { const h = document.querySelector(".step:not([hidden]) h2"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 form.addEventListener("input", ritaSammanfattning);
 form.addEventListener("change", ritaSammanfattning);
 
