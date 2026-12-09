@@ -70,7 +70,9 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
 .col button:hover { background: var(--bluebg); border-color: var(--blue); }
 .col .none { font-size: 12px; color: var(--muted); text-align: center; }
 
-.modal-bg { position: fixed; inset: 0; background: rgba(32,33,36,.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+/* Inbyggd dialog: Escape stänger, Tab stannar i rutan och fokus går tillbaka till tidsknappen. */
+#modal { border: 0; padding: 0; background: none; width: calc(100% - 32px); max-width: 480px; max-height: none; overflow: visible; }
+#modal::backdrop { background: rgba(32,33,36,.5); }
 .modal { background: #fff; border-radius: 8px; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; padding: 24px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
 .modal h2 { font-size: 22px; margin-bottom: 4px; }
 .modal .when { color: var(--muted); margin-bottom: 18px; }
@@ -175,7 +177,7 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
   </nav>
 </header>
 <main id="app"></main>
-<div id="modal"></div>
+<dialog id="modal" aria-labelledby="modal-h"></dialog>
 <div id="phone" hidden></div>
 
 <script src="../restid.js?v=2026-11-25"></script>
@@ -298,8 +300,8 @@ function vyBokningssida() {
 }
 
 function visaFormular(datum, t) {
-  $("#modal").innerHTML = `<div class="modal-bg"><form class="modal" id="bokform" data-d="${datum}" data-t="${t}" novalidate>
-    <h2>Boka tid</h2>
+  $("#modal").innerHTML = `<form class="modal" id="bokform" data-d="${datum}" data-t="${t}" novalidate>
+    <h2 id="modal-h">Boka tid</h2>
     <div class="when">${esc(S.titel)} · ${esc(langt(datum))}, ${hhmm(t)}–${hhmm(t + S.min)}</div>
     <div class="row">
       <label class="f"><span>Förnamn *</span><input name="fornamn" required autocomplete="given-name"></label>
@@ -315,7 +317,8 @@ function visaFormular(datum, t) {
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
       <button type="button" class="btn sec" data-act="stangmodal">Avbryt</button><button class="btn" type="submit">Boka</button>
     </div>
-  </form></div>`;
+  </form>`;
+  $("#modal").showModal();
   V.restid = null;
   kopplaRestid($("#adress"), $("#restid"), r => V.restid = r, ". (Demotillägg: Google kan inte räkna restid.)");
   $("#bokform input").focus();
@@ -443,6 +446,7 @@ addEventListener("storage", e => {
   if (!document.activeElement?.matches("#app input, #app textarea, #app select")) render();
 });
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+$("#modal").addEventListener("close", e => e.target.innerHTML = "");
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
@@ -450,7 +454,7 @@ document.addEventListener("click", e => {
   if (act === "vecka") V.vecka = Math.max(0, V.vecka + Number(el.dataset.d));
   else if (act === "kalvecka") V.kalVecka += Number(el.dataset.d);
   else if (act === "valjtid") return visaFormular(el.dataset.d, Number(el.dataset.t));
-  else if (act === "stangmodal") { $("#modal").innerHTML = ""; return; }
+  else if (act === "stangmodal") { $("#modal").close(); return; }
   else if (act === "valjev") V.valt = id;
   else if (act === "fotoavboka") { avboka(id, "foto"); V.valt = null; }
   else if (act === "kundnej") avboka(id, "kund");
@@ -474,7 +478,7 @@ document.addEventListener("submit", e => {
   mejl(b.epost, `Inbjudan: ${S.titel} med Bildfabriken, ${kort(datum)} ${hhmm(t)}`, `Din bokning är klar.\n\n${detaljer(b)}\n\nAvboka: svara Nej på inbjudan.`, b.id, "inbjudan");
   mejl(FOTOGRAF, `Ny bokning: ${S.titel} (${namn(b)}), ${kort(datum)} ${hhmm(t)}`, `${namn(b)} har bokat en tid.\n\n${detaljer(b)}`, b.id, "info");
   spara();
-  $("#modal").innerHTML = "";
+  $("#modal").close();
   V.kalVecka = Math.floor((fromIso(datum) - mandag(0) + 432e5) / (7 * 864e5)); // fotografvyn visar veckan med nya bokningen (+12 h tål sommartidsbyte)
   V.valt = b.id;
   visaTelefon(b);
