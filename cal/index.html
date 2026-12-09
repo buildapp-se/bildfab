@@ -593,6 +593,7 @@ function render() {
   $("#d-kund").classList.toggle("on", a !== "admin");
   $("#d-foto").classList.toggle("on", a === "admin");
   document.querySelector("[autofocus]")?.focus();
+  behallFokus();
   if ($("#adress")) { V.restid = null; kopplaRestid($("#adress"), $("#restid"), r => V.restid = r, ". (Demotillägg: kräver en liten egen tjänst kopplad via Cal-webhook.)"); }
 }
 // En annan flik ändrade demodatan: läs om, annars skriver nästa sparning över den andra flikens ändring.
@@ -659,6 +660,18 @@ document.addEventListener("change", e => {
   if (minuter(dag.till) <= minuter(dag.fran)) { toast("Sluttiden måste vara efter starttiden."); dag.till = hhmm(Math.min(minuter(dag.fran) + 60, 1439)); }
   spara(); render(); toast("Sparat.");
 });
+
+// Omritning byter ut knappen eller fältet man står på. Ge fokus till ersättaren (samma data-attribut),
+// annars börjar tangentbordet om från sidans topp. Körs efter klick och ändring (efter sidans egna lyssnare) och efter varje render().
+let senastFokus = null;
+document.addEventListener("focusin", e => senastFokus = e.target);
+const behallFokus = () => {
+  const el = senastFokus; if (!el || el.isConnected || document.activeElement !== document.body) return;
+  const sel = [...el.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  if (sel) document.querySelector(sel)?.focus();
+};
+document.addEventListener("click", behallFokus);
+document.addEventListener("change", behallFokus);
 
 render();
 </script>

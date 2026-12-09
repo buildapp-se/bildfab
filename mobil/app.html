@@ -385,7 +385,7 @@ async function fyllRestid() {
 }
 
 // ---------- händelser ----------
-const render = () => ROLL === "fotograf" ? fotograf() : maklare();
+const render = () => { ROLL === "fotograf" ? fotograf() : maklare(); behallFokus(); };
 const hitta = id => S.bokningar.find(b => b.id === id);
 
 document.addEventListener("click", e => {
@@ -410,7 +410,7 @@ document.addEventListener("click", e => {
   }
   if (d.avboka) { S = ladda(); const b = hitta(d.avboka); if (["pending", "accepted"].includes(b?.status)) { b.status = "cancelled"; b.orsak = "Avbokad av dig"; spara(); } render(); return; }
   if (d.ja) { S = ladda(); const b = hitta(d.ja); if (b?.status === "pending") { b.status = "accepted"; spara(); } render(); return; }
-  if (d.nej) { F.avbojer = d.nej; render(); return; }
+  if (d.nej) { F.avbojer = d.nej; render(); document.querySelector(`[data-nejorsak="${d.nej}"]`)?.focus(); return; }
   if (d.ledigbort) { S = ladda(); S.ledigt.splice(Number(d.ledigbort), 1); spara(); render(); return; }
   if (d.nejorsak) { S = ladda(); const b = hitta(d.nejorsak); if (b?.status === "pending") { b.status = "rejected"; b.orsak = d.orsak; spara(); } F.avbojer = null; render(); return; }
 });
@@ -460,6 +460,18 @@ addEventListener("storage", e => {
   // Mäklaren mitt i en bokning: rita bara om delarna, så att adressfältet inte tappar fokus.
   if (ROLL === "maklare" && M.flik === "boka") { makDelar(); makTabs(); } else render();
 });
+
+// Omritning byter ut knappen eller fältet man står på. Ge fokus till ersättaren (samma data-attribut),
+// annars börjar tangentbordet om från sidans topp. Körs efter klick och ändring (efter sidans egna lyssnare) och efter varje render().
+let senastFokus = null;
+document.addEventListener("focusin", e => senastFokus = e.target);
+const behallFokus = () => {
+  const el = senastFokus; if (!el || el.isConnected || document.activeElement !== document.body) return;
+  const sel = [...el.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  if (sel) document.querySelector(sel)?.focus();
+};
+document.addEventListener("click", behallFokus);
+document.addEventListener("change", behallFokus);
 
 render();
 if (ROLL === "fotograf") fyllRestid();

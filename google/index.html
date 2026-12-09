@@ -437,6 +437,7 @@ function render() {
     : a === "inkorg" ? vyInkorg() : vyBokningssida();
   $("#d-kund").classList.toggle("on", !foto);
   $("#d-foto").classList.toggle("on", foto);
+  behallFokus();
 }
 // En annan flik ändrade demodatan: läs om, annars skriver nästa sparning över den andra flikens ändring.
 // Rita inte om mitt i ett textfält, då tappas det som skrivs.
@@ -495,6 +496,18 @@ document.addEventListener("change", e => {
   } else return;
   spara(); render(); toast("Sparat.");
 });
+
+// Omritning byter ut knappen eller fältet man står på. Ge fokus till ersättaren (samma data-attribut),
+// annars börjar tangentbordet om från sidans topp. Körs efter klick och ändring (efter sidans egna lyssnare) och efter varje render().
+let senastFokus = null;
+document.addEventListener("focusin", e => senastFokus = e.target);
+const behallFokus = () => {
+  const el = senastFokus; if (!el || el.isConnected || document.activeElement !== document.body) return;
+  const sel = [...el.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  if (sel) document.querySelector(sel)?.focus();
+};
+document.addEventListener("click", behallFokus);
+document.addEventListener("change", behallFokus);
 
 render();
 </script>
