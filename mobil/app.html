@@ -348,6 +348,8 @@ function fotKalender() {
   }).join("") : `<p class="none">Inga bekräftade jobb framåt.</p>`;
 }
 function fotTider() {
+  // Omritning (andra telefonen sparar, restiden fylls i) får inte tömma ett halvifyllt Lediga dagar-formulär.
+  const ifyllt = $("#ledigform") ? Object.fromEntries(new FormData($("#ledigform"))) : {};
   // Framtida bokningar som inte längre ryms i veckoschemat, som i cal. De ligger kvar; lediga dagar varnar för sig nedan.
   const krock = S.bokningar.filter(b => { const s = S.schema[fromIso(b.datum).getDay()];
     return ["pending", "accepted"].includes(b.status) && b.datum >= iso(new Date()) && (!s.pa || b.start < minuter(s.fran) || b.start + b.min > minuter(s.till)); });
@@ -370,6 +372,7 @@ function fotTider() {
           <button class="btn sec" style="width:auto;padding:8px 12px" data-ledigbort="${i}">Ta bort</button></div></div>`; }).join("")}
     </div>
     <p class="hint">Ändringar syns direkt i mäklarens app. Restiden till varje jobb räknas in automatiskt.</p>`;
+  for (const [k, v] of Object.entries(ifyllt)) $("#ledigform")[k].value = v;
 }
 function fotograf() { fotTop(); fotTabs(); ({ forfragningar: fotForfragningar, kalender: fotKalender, tider: fotTider })[F.flik](); }
 
@@ -417,7 +420,7 @@ document.addEventListener("submit", e => {
   if (e.target.id === "ledigform") {
     const { fran, till } = Object.fromEntries(new FormData(e.target));
     S = ladda(); (S.ledigt ||= []).push({ fran, till: till && till > fran ? till : fran });
-    S.ledigt.sort((a, b) => a.fran.localeCompare(b.fran)); spara(); render(); return;
+    S.ledigt.sort((a, b) => a.fran.localeCompare(b.fran)); spara(); e.target.reset(); render(); return;
   }
   if (e.target.id !== "profilform") return;
   const v = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, String(x).trim()]));
