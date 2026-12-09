@@ -460,6 +460,8 @@ function tidsblock(o) {
 let aktuellRestid = null, restidTimer, restidFraga = "";
 function uppdateraRestid() {
   clearTimeout(restidTimer);
+  // Ogiltigförklara svar som redan är på väg, som i restid.js: de gäller en adress som inte längre står i fältet.
+  restidFraga = "";
   const adress = [form.adress.value.trim(), form.ort.value.trim()].filter(Boolean).join(", ");
   if (form.adress.value.trim().length < 4) { $("#restid").textContent = ""; aktuellRestid = null; ritaSammanfattning(); return; }
   restidTimer = setTimeout(async () => {
