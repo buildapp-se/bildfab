@@ -10,6 +10,11 @@ Från granskningen 2026-10-28. P1 rättat samma dag.
 - mobil/ i 390 px: CLS 0,229 (före och efter 2026-11-25). Länkarna i sidhuvudet radbryts från två till tre rader när Roboto Mono ersätter reservtypsnittet (Consolas i Chromium på Windows). Mätt bara i Chromium på Windows; i telefoner är reservtypsnittet ett annat och skiftet är inte mätt. Val: `font-display: optional` (inget skift, men reservtypsnitt vid första besöket på långsamt nät) eller reserverad höjd på raden. Smakfråga, lämnad.
 - mobil/ vid 200 % zoom i 390 px (195 CSS px): 27 px sidledsscroll, för telefonramarna krymper aldrig under 60 % (249 px breda). Ett lägre golv gör texten i telefonerna mindre, vilket motverkar zoomen; `app.html` går att öppna direkt och har ingen sidledsscroll. Smakfråga, lämnad.
 
+## Rättat 2026-12-09, nattpass 8 (grenen `natt8/2026-12-09`)
+Headless Playwright lokalt mot `http.server`, låtsad klocka 9 till 15 december 2026, Chrome och WebKit. Skripten `schema.js`, `ledigt.js` och `sweep.js` i `%TEMP%\aifabriken-lanes\natt8-bildfab\`: `schema.js` före 4 fynd, efter 0; `ledigt.js` före 3, efter 0. `sweep.js` (alla sju vyer i 360 och 390 px, Chrome och WebKit): inga JS-fel, ingen sidledsscroll, inga element utanför kanten, före och efter. Testerna 20 av 20.
+- mobil fotograf Mina tider: att stänga en dag eller korta tiderna med en bekräftad eller väntande bokning där gav ingen varning; bokningen låg kvar tyst utanför schemat. Nu en ruta överst med varje bokning (datum, tid, namn, status), som cal:s Tillgänglighet.
+- mobil fotograf Lediga dagar: perioder som passerat listades för alltid, och krockvarningen räknade jobb som redan varit ("2 bokningar" mitt i en pågående period där ett jobb passerat). Nu visas bara pågående och kommande perioder, och bara kommande bokningar räknas.
+
 ## Rättat 2026-12-08, nattpass 6 (grenen `natt6/2026-12-08`)
 Headless Playwright (Chrome) lokalt mot `http.server`, 390 px, låtsad klocka 22 och 28 december 2026. Skriptet `mobil.js` i `%TEMP%\aifabriken-lanes\natt6-bildfab\`: före 3 fynd, efter 0. `smoke.js` (alla sju vyer, 390 och 1440 px): inga JS-fel, ingen sidledsscroll. Testerna 20 av 20.
 - mobil mäklare: rubriken för steg 4 tappade numret när en dag valts ("Tid · onsdag 23 december" mellan "3 · Dag" och "5 · Du"). Nu "4 · Tid · onsdag 23 december".

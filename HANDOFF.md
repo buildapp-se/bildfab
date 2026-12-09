@@ -1,5 +1,5 @@
 ---
-reviewedAt: 2026-12-08
+reviewedAt: 2026-12-09
 ---
 # Handoff
 
@@ -52,3 +52,5 @@ Verifierat lokalt i Chromium: axe-core färgkontrast och scrollable-region-focus
 **2026-12-08, nattpass, helgdagar** (worktree `C:\dev\_wt\bokningssystem-1208o`, grenen `natt3/2026-12-08`): ingen öppen backlogpunkt gick att bygga utan Patrik (alla P3 kräver Bildfab, inloggning eller ett smakval). Hittat genom att köra sidorna med låtsad klocka 22 december: röda dagar gick att boka i mvp och mobil. Rättat med `helgdag.js`, se BACKLOG "helgdagar". Skripten `helg.js` och `smoke.js` ligger i `%TEMP%\aifabriken-lanes\natt3-bokningssystem\`. En parallell session med samma grennamn (worktree `bildfab-1208o`, ovan) pushade först; den här ligger ovanpå.
 
 **2026-12-08, nattpass 6** (worktree `C:\dev\_wt\bildfab-1208r`, grenen `natt6/2026-12-08`): inga agentbara punkter i BACKLOG (alla P3 kräver Bildfab, inloggning eller smakval). Mäklarflödet i mobil kört med låtsad klocka kring jul: tre fel rättade, se BACKLOG "nattpass 6". Skripten `mobil.js` och `smoke.js` ligger i `%TEMP%\aifabriken-lanes\natt6-bildfab\`.
+
+**2026-12-09, nattpass 8** (worktree `C:\dev\_wt\bildfab-1209b`, grenen `natt8/2026-12-09`): inga agentbara punkter i BACKLOG (alla P3 kräver Bildfab, inloggning eller smakval). Svep i 360 och 390 px i Chrome och WebKit utan fynd. Fotografens Mina tider i mobil kört med låtsad klocka: två fel rättade, se BACKLOG "nattpass 8". Skripten ligger i `%TEMP%\aifabriken-lanes\natt8-bildfab\`.
