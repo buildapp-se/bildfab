@@ -348,7 +348,13 @@ function fotKalender() {
   }).join("") : `<p class="none">Inga bekräftade jobb framåt.</p>`;
 }
 function fotTider() {
-  $("#main").innerHTML = `<div class="sched">${[1, 2, 3, 4, 5, 6, 0].map(d => { const s = S.schema[d]; return `<div class="d">
+  // Framtida bokningar som inte längre ryms i veckoschemat, som i cal. De ligger kvar; lediga dagar varnar för sig nedan.
+  const krock = S.bokningar.filter(b => { const s = S.schema[fromIso(b.datum).getDay()];
+    return ["pending", "accepted"].includes(b.status) && b.datum >= iso(new Date()) && (!s.pa || b.start < minuter(s.fran) || b.start + b.min > minuter(s.till)); });
+  $("#main").innerHTML = `${krock.length ? `<div id="krock" role="status" class="hint" style="color:var(--ink);background:var(--pendbg);border:1px solid var(--pend);border-radius:12px;padding:10px 12px;margin:0 0 12px">
+    <b>${krock.length === 1 ? "En bokning ligger" : krock.length + " bokningar ligger"} utanför de nya tiderna.</b> De ligger kvar, hör av dig till mäklaren:<br>
+    ${krock.map(b => `${esc(kort(b.datum))} ${hhmm(b.start)}–${hhmm(b.start + b.min)}, ${esc(b.namn)} (${STATUSTEXT[b.status].toLowerCase()})`).join("<br>")}</div>` : ""}
+    <div class="sched">${[1, 2, 3, 4, 5, 6, 0].map(d => { const s = S.schema[d]; return `<div class="d">
     <div><b>${DAGNAMN[d]}</b><br>${s.pa ? `<input type="time" step="1800" value="${s.fran}" data-sched="${d}" data-k="fran" aria-label="${DAGNAMN[d]} från"> – <input type="time" step="1800" value="${s.till}" data-sched="${d}" data-k="till" aria-label="${DAGNAMN[d]} till">` : `<small class="none">Ledig</small>`}</div>
     <label class="switch"><input type="checkbox" data-sched="${d}" data-k="pa" ${s.pa ? "checked" : ""} aria-label="${DAGNAMN[d]}"><span></span></label></div>`; }).join("")}</div>
     <div class="sec" style="margin-top:24px"><h2>Lediga dagar</h2>
