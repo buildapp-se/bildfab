@@ -75,6 +75,31 @@ test("mvp: ny adress släpper den gamla restiden direkt, och en omladdning räkn
 const mobilTid = async (p) => { await p.fill("#adress", "Björkvägen 4, Umeå"); await vantaText(p, "#restid", /15 min enkel/); await p.locator("[data-tid]").first().click(); };
 const ANNA = { namn: "Anna-Karin Wallström-Öhman", firma: "Fastighetsbyrån", epost: "anna@example.se", telefon: "070 123 45 67" };
 
+test("mobil: vald tid ligger kvar när adressen rättas, men inte när en annan dag valts under tiden", async (t) => {
+  const resa = { min: 5, vanta: 0 };
+  const p = await sida(t, "mobil/app.html", { tid: "2026-12-07T09:00:00+01:00", resa });
+  // jobbet 10:00-12:30 med 5 min resa: 13:00 ryms med 5 min resa men inte med de 30 som antas medan restiden räknas
+  await p.evaluate(() => { S.bokningar[0].restid = { min: 5, km: 1 }; });
+  await p.click("[data-paket=lgh]");
+  await p.fill("#adress", "Bjorkvagen 4, Umeå");
+  await vantaText(p, "#restid", /5 min enkel/);
+  const valj = async () => { await p.click("[data-dag='2026-12-09']"); await p.click("[data-tid='780']"); };
+  const val = () => p.evaluate(() => [M.datum, M.tid]);
+  await valj();
+  await p.fill("#adress", "Björkvägen 4, Umeå");
+  await vantaText(p, "#restid", /5 min enkel/);
+  assert.deepEqual(await val(), ["2026-12-09", 780]);
+  await p.fill("#adress", "Björkvägen 5, Umeå");
+  await p.click("[data-dag='2026-12-14']");
+  await vantaText(p, "#restid", /5 min enkel/);
+  assert.deepEqual(await val(), ["2026-12-14", null]);
+  await valj();
+  resa.min = 95;
+  await p.fill("#adress", "Torget 1, Åsele");
+  await vantaText(p, "#restid", /95 min enkel/);
+  assert.equal((await val())[1], null, "tiden ryms inte med den nya resan");
+});
+
 test("mobil: ifyllda uppgifter räcker för att skicka, utan Spara först", async (t) => {
   const p = await sida(t, "mobil/app.html");
   await mobilTid(p);
@@ -119,6 +144,7 @@ test("mobil: för lång resa förklaras i stället för 'Välj en annan dag'", a
   await p.fill("#adress", "Storgatan 1, Sundsvall");
   await vantaText(p, "#tider", /ryms inte på en arbetsdag/);
   assert.equal(await p.textContent("#skicka"), "Inga lediga tider");
+  assert.ok(await p.evaluate(() => document.querySelector("#tider .none").offsetWidth === document.querySelector("#tider").clientWidth), "förklaringen får hela bredden");
   assert.equal(await p.getAttribute("#dagar", "tabindex"), "0", "dagraden går att rulla utan valbar dag");
 });
 
