@@ -114,6 +114,13 @@ test("mobil: halvifyllda uppgifter överlever kundbyte och omladdning", async (t
   assert.equal(await p.inputValue("[name=namn]"), ANNA.namn);
 });
 
+test("mobil: för lång resa förklaras i stället för 'Välj en annan dag'", async (t) => {
+  const p = await sida(t, "mobil/app.html", { resa: { min: 183, vanta: 0 } });
+  await p.fill("#adress", "Storgatan 1, Sundsvall");
+  await vantaText(p, "#tider", /ryms inte på en arbetsdag/);
+  assert.equal(await p.textContent("#skicka"), "Inga lediga tider");
+});
+
 test("mobil: lediga tider hinner med resan, och krockar inte med andra jobb", async (t) => {
   const p = await sida(t, "mobil/app.html");
   const l = await p.evaluate(() => {

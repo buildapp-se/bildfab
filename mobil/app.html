@@ -205,6 +205,8 @@ function spara() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {
 const oppen = b => b.status === "pending" && b.datum >= iso(new Date());
 let S = ladda();
 
+// Första start: när fotografen hunnit fram, avrundat uppåt till halvtimme.
+const forstaStart = (dag, resaMin) => Math.ceil((minuter(dag.fran) + resaMin) / 30) * 30;
 // Lediga starttider. Här styr restiden: fotografen ska hinna köra dit och tillbaka inom arbetsdagen,
 // och resan till och från varje jobb får inte krocka med andra jobb.
 // ponytail: räknar resa via kontoret, inte direkt mellan två jobb. Uppgradering: OSRM mellan föregående och nästa adress.
@@ -213,8 +215,7 @@ function lediga(minLangd, datum, resaMin) {
   if (!dag.pa || helgdag(datum) || (S.ledigt || []).some(p => datum >= p.fran && datum <= p.till)) return [];
   const grans = Date.now() + 24 * 36e5, ut = [];
   const upptagna = S.bokningar.filter(b => b.datum === datum && (b.status === "pending" || b.status === "accepted"));
-  // första start: när fotografen hunnit fram, avrundat uppåt till halvtimme
-  for (let t = Math.ceil((minuter(dag.fran) + resaMin) / 30) * 30; t + minLangd + resaMin <= minuter(dag.till); t += 30) {
+  for (let t = forstaStart(dag, resaMin); t + minLangd + resaMin <= minuter(dag.till); t += 30) {
     const start = new Date(d); start.setMinutes(t);
     if (start < grans) continue;
     if (upptagna.some(b => t - resaMin < b.start + b.min + resa(b) && b.start - resa(b) < t + minLangd + resaMin)) continue;
@@ -260,14 +261,17 @@ function makDelar() {
   $("#tot").innerHTML = `<div><span>Fotografering</span><b>${fmtMin(p.min)}</b></div><div><span>Restid t/r</span><b>${M.restid ? fmtMin(M.restid.min * 2) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}</b></div>`;
   $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
-  $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}">${hhmm(t)}</button>`).join("") : `<p class="none">Inga lediga tider. Välj en annan dag.</p>`;
+  $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}">${hhmm(t)}</button>`).join("") 
+    // tider är bara tom när ingen dag har en ledig tid: säg varför, "välj en annan dag" hjälper inte
+    : Object.values(S.schema).some(s => s.pa && forstaStart(s, r) + p.min + r <= minuter(s.till)) || !dagar.length ? `<p class="none">Inga lediga tider de närmaste veckorna.</p>`
+    : `<p class="none">Jobbet och resan ryms inte på en arbetsdag. <a href="../mvp/index.html" target="_top">Skicka en förfrågan med önskade datum</a> i stället.</p>`;
   $("#tidrubrik").textContent = M.datum ? `4 · Tid · ${lang(M.datum)}` : "4 · Tid";
   const form = $("#profilform"); // ifyllt men inte sparat räcker: Skicka sparar uppgifterna
   const klar = M.adress && M.datum && M.tid != null && (form ? form.checkValidity() : profil);
   try { localStorage.setItem(UTKAST, JSON.stringify({ kund: M.kund, paket: M.paket, adress: M.adress, restid: M.restid, datum: M.datum, tid: M.tid, ifyllt: M.ifyllt })); } catch {}
   $("#skicka").disabled = !klar;
   $("#skicka").textContent = klar ? `Skicka förfrågan · ${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}`
-    : !M.adress ? "Fyll i adressen" : M.tid == null ? "Välj dag och tid" : "Fyll i dina uppgifter (steg 5)";
+    : !M.adress ? "Fyll i adressen" : !M.datum ? "Inga lediga tider" : M.tid == null ? "Välj dag och tid" : "Fyll i dina uppgifter (steg 5)";
 }
 function makProfilHtml() {
   if (profil && !M.redigera && !M.ifyllt) return `<div class="me"><div><b>${esc(profil.namn)}</b><br><small>${profil.firma ? esc(profil.firma) + " · " : ""}${esc(profil.telefon)}</small></div><button data-act="redigera">Ändra</button></div>`;
