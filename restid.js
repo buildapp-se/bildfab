@@ -32,12 +32,14 @@ function kopplaRestid(input, ut, klar, notis = "") {
   input.addEventListener("input", () => {
     clearTimeout(timer);
     // Ogiltigförklara svar som redan är på väg: de gäller en adress som inte längre står i fältet.
+    // Den visade restiden gäller inte heller längre: släpp den nu, inte först när det nya svaret kommer.
     senaste = "";
+    klar(null);
     const adress = input.value.trim();
-    if (adress.length < 6) { ut.textContent = ""; klar(null); return; }
+    if (adress.length < 6) { ut.textContent = ""; return; }
+    ut.textContent = "🚗 Räknar restid från kontoret ...";
     timer = setTimeout(async () => {
       senaste = adress;
-      ut.textContent = "🚗 Räknar restid från kontoret ...";
       try {
         const r = await restid(adress);
         if (senaste !== adress || !input.isConnected) return;
@@ -47,7 +49,6 @@ function kopplaRestid(input, ut, klar, notis = "") {
         if (senaste !== adress || !input.isConnected) return;
         // Ortstipset hjälper bara när adressen inte hittas, inte när en tjänst är nere.
         ut.textContent = `🚗 Restid: ${e.message}. ${e.message === "Hittar inte adressen" ? 'Lägg till ort, t.ex. "Storgatan 22, Umeå".' : "Försök igen om en stund."}`;
-        klar(null);
       }
     }, 900);
   });

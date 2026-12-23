@@ -383,7 +383,7 @@ footer div { max-width: 1200px; margin: 0 auto; display: flex; justify-content: 
   <span>Demo av bokningsflöde. Data sparas bara i den här webbläsaren.</span>
 </div></footer>
 
-<script src="../restid.js?v=2026-11-25"></script>
+<script src="../restid.js?v=2026-12-23"></script>
 <script src="../helgdag.js?v=2026-12-08"></script>
 <script>
 const FOTOGRAFER = ["Fotograf A", "Fotograf B"];
@@ -454,7 +454,7 @@ function tidsblock(o) {
     <div><span>Fotografering</span><b>${fmtMin(jobb)}</b></div>
     <div><span>Restid t/r</span><b>${o.restid ? fmtMin(resa) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(jobb + resa)}</b></div>
-    <small>${o.restid ? `${o.restid.min} min enkel väg från kontoret, ${o.restid.km.toFixed(1).replace(".", ",")} km` : o.ref ? "Restid saknas för den här förfrågan." : restidFel ? "Restid kunde inte räknas. Förfrågan går att skicka ändå." : "Restid räknas när adressen är ifylld."}</small>
+    <small>${o.restid ? `${o.restid.min} min enkel väg från kontoret, ${o.restid.km.toFixed(1).replace(".", ",")} km` : o.ref ? "Restid saknas för den här förfrågan." : restidFel ? "Restid kunde inte räknas. Förfrågan går att skicka ändå." : o.adress?.length >= 4 ? "Räknar restid ..." : "Restid räknas när adressen är ifylld."}</small>
   </div>`;
 }
 
@@ -463,12 +463,14 @@ let aktuellRestid = null, restidTimer, restidFraga = "", restidFel = false;
 function uppdateraRestid() {
   clearTimeout(restidTimer);
   // Ogiltigförklara svar som redan är på väg, som i restid.js: de gäller en adress som inte längre står i fältet.
-  restidFraga = ""; restidFel = false;
+  // Den visade restiden gäller inte heller längre: släpp den nu, inte först när det nya svaret kommer.
+  restidFraga = ""; restidFel = false; aktuellRestid = null;
   const adress = [form.adress.value.trim(), form.ort.value.trim()].filter(Boolean).join(", ");
-  if (form.adress.value.trim().length < 4) { $("#restid").textContent = ""; aktuellRestid = null; ritaSammanfattning(); return; }
+  if (form.adress.value.trim().length < 4) { $("#restid").textContent = ""; ritaSammanfattning(); return; }
+  $("#restid").textContent = "🚗 Räknar restid från kontoret ...";
+  ritaSammanfattning();
   restidTimer = setTimeout(async () => {
     restidFraga = adress;
-    $("#restid").textContent = "🚗 Räknar restid från kontoret ...";
     try {
       const r = await restid(adress);
       if (restidFraga !== adress) return;
@@ -476,7 +478,7 @@ function uppdateraRestid() {
       $("#restid").textContent = `🚗 Från kontoret (${KONTOR.namn}): ${restidText(r)}`;
     } catch (e) {
       if (restidFraga !== adress) return;
-      aktuellRestid = null; restidFel = true;
+      restidFel = true;
       $("#restid").textContent = `🚗 Restid: ${e.message}. ${e.message === "Hittar inte adressen" ? "Kontrollera adressen." : "Försök igen om en stund."}`;
     }
     ritaSammanfattning();
@@ -535,6 +537,7 @@ function laddaUtkast() {
   valdaDatum = (u.valdaDatum || []).filter(d => ["free", "few"].includes(tillganglighet(fromIso(d))));
   aktuellRestid = u.restid || null;
   if (aktuellRestid) $("#restid").textContent = `🚗 Från kontoret (${KONTOR.namn}): ${restidText(aktuellRestid)}`;
+  else if (form.adress.value.trim()) uppdateraRestid(); // omladdad innan svaret kom: räkna om
   steg = Math.min(3, Math.max(0, Number(u.steg) || 0));
 }
 
@@ -623,7 +626,7 @@ form.addEventListener("submit", e => {
   sparaBokningar([bokning, ...alla]);
   $("#klar-ref").textContent = bokning.ref;
   $("#klar-epost").textContent = o.epost;
-  form.reset(); valdaDatum = []; aktuellRestid = null; $("#restid").textContent = ""; steg = 0; visaSteg(); ritaSammanfattning();
+  form.reset(); valdaDatum = []; uppdateraRestid(); steg = 0; visaSteg(); ritaSammanfattning();
   location.hash = "klar";
 });
 

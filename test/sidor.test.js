@@ -1,0 +1,98 @@
+// Flödestester för demosidorna i en riktig webbläsare. Kör: node --test test/sidor.test.js
+// Repot har inget package.json: playwright-core lånas från aifabriken (eller en egen installation).
+// Alla anrop besvaras härifrån, så inget går ut på nätet. Klockan börjar onsdag 9 december 2026 kl. 09.
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const { chromium } = (() => { try { return require("playwright-core"); } catch { return require("C:/dev/aifabriken/node_modules/playwright-core"); } })();
+const ROT = path.join(__dirname, "..");
+const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(() => browser.close());
+
+// Öppnar en sida med tom lagring. resa.min = restiden som tjänsten svarar, resa.vanta = ms innan svaret.
+async function sida(t, url, { tid = "2026-12-09T09:00:00+01:00", resa = { min: 15, vanta: 0 } } = {}) {
+  const c = await browser.newContext({ viewport: { width: 393, height: 852 }, timezoneId: "Europe/Stockholm", locale: "sv-SE" });
+  t.after(() => c.close());
+  await c.route("**/*", async (r) => {
+    const u = new URL(r.request().url());
+    if (u.host === "bildfab.test") {
+      const f = path.join(ROT, u.pathname);
+      return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: TYP[path.extname(f)] }) : r.fulfill({ status: 404 });
+    }
+    const min = resa.min;
+    await new Promise((ok) => setTimeout(ok, resa.vanta));
+    return r.fulfill({ json: u.host.includes("nominatim") ? [{ lat: "63.8", lon: "20.2", display_name: "x" }]
+      : { code: "Ok", routes: [{ duration: min * 60, distance: 12345 }] } }).catch(() => {}); // sidan kan ha hunnit laddas om
+  });
+  const p = await c.newPage();
+  const fel = [];
+  p.on("pageerror", (e) => fel.push(e.message));
+  t.after(() => assert.deepEqual(fel, [], "JS-fel på sidan"));
+  await p.clock.install({ time: new Date(tid) });
+  await p.goto("http://bildfab.test/" + url);
+  return p;
+}
+const vantaText = (p, sel, re) => p.waitForFunction(([s, k]) => new RegExp(k).test(document.querySelector(s)?.textContent), [sel, re.source], { timeout: 5000 });
+const fokus = (p) => p.evaluate(() => document.activeElement.textContent.trim());
+const fyll = async (p, falt) => { for (const [n, v] of Object.entries(falt)) await p.fill(`[name=${n}]`, v); };
+
+// ---------- restid ----------
+test("mobil: ny adress släpper den gamla restiden direkt, och en omladdning räknar om", async (t) => {
+  const resa = { min: 15, vanta: 0 };
+  const p = await sida(t, "mobil/app.html", { resa });
+  await p.fill("#adress", "Björkvägen 4, Umeå");
+  await vantaText(p, "#restid", /15 min enkel/);
+  Object.assign(resa, { min: 95, vanta: 60000 });
+  await p.fill("#adress", "Torget 1, Åsele");
+  assert.match(await p.textContent("#tot"), /Restid t\/r–/);
+  Object.assign(resa, { vanta: 0 });
+  await p.reload();
+  assert.equal(await p.inputValue("#adress"), "Torget 1, Åsele");
+  await vantaText(p, "#restid", /95 min enkel/);
+});
+
+test("mvp: ny adress släpper den gamla restiden direkt, och en omladdning räknar om", async (t) => {
+  const resa = { min: 10, vanta: 0 };
+  const p = await sida(t, "mvp/index.html", { resa });
+  await p.locator("label.card").first().click();
+  await p.click("#fwd");
+  await p.fill("[name=adress]", "Björkvägen 4");
+  await vantaText(p, "#est", /10 min enkel/);
+  Object.assign(resa, { min: 95, vanta: 60000 });
+  await p.fill("[name=adress]", "Torget 1");
+  assert.match(await p.textContent("#est"), /Restid t\/r\s*–/);
+  assert.match(await p.textContent("#est"), /Räknar restid/);
+  Object.assign(resa, { vanta: 0 });
+  await p.reload();
+  await vantaText(p, "#est", /95 min enkel/);
+});
+
+// ---------- mobil ----------
+const mobilTid = async (p) => { await p.fill("#adress", "Björkvägen 4, Umeå"); await vantaText(p, "#restid", /15 min enkel/); await p.locator("[data-tid]").first().click(); };
+const ANNA = { namn: "Anna-Karin Wallström-Öhman", firma: "Fastighetsbyrån", epost: "anna@example.se", telefon: "070 123 45 67" };
+
+test("mobil: lediga tider hinner med resan, och krockar inte med andra jobb", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  const l = await p.evaluate(() => {
+    S.bokningar = [{ status: "accepted", datum: "2026-12-14", start: 600, min: 90, restid: { min: 20 } }];
+    return { tom: lediga(150, "2026-12-15", 45), jobb: lediga(90, "2026-12-14", 15), helg: lediga(90, "2026-12-12", 15), afton: lediga(90, "2026-12-24", 15), varsel: lediga(90, "2026-12-10", 15)[0] };
+  });
+  // 08:00 + 45 min -> 09:00 (första halvtimmen), sista 12:30 (12:30 + 2 h 30 + 45 min = 15:45)
+  assert.deepEqual([l.tom[0], l.tom.at(-1)], [540, 750]);
+  // jobbet 10:00-11:30 med 20 min resa håller 09:40-11:50: första starten efter är 12:30 (12:05 + upp till halvtimme)
+  assert.equal(l.jobb[0], 750);
+  assert.deepEqual([l.helg, l.afton], [[], []]);
+  assert.equal(l.varsel, 570, "klockan är strax efter 09:00, 24 timmars varsel stänger 09:00 i morgon");
+});
+
+// ---------- cal ----------
+const CAL = { namn: "Anna Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
+
+// ---------- google ----------
+const GOO = { fornamn: "Anna", efternamn: "Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
+
+// ---------- mvp ----------

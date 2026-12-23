@@ -130,7 +130,7 @@ test("kopplaRestid: 6 tecken räcker för att börja räkna", () => {
   const f = falt(r);
   f.skriv("Byv 12");
   assert.equal(r.timers.length, 1);
-  assert.deepEqual(f.klara, []);
+  assert.deepEqual(f.klara, [null], "den gamla restiden släpps direkt");
 });
 
 test("kopplaRestid: väntar 900 ms efter sista tecknet och visar restiden", async () => {
@@ -141,13 +141,13 @@ test("kopplaRestid: väntar 900 ms efter sista tecknet och visar restiden", asyn
   assert.equal(r.timers.length, 2);
   assert.ok(r.timers[0].stoppad, "förra timern ska stoppas när användaren skriver vidare");
   assert.equal(r.timers[1].ms, 900);
-  assert.deepEqual(f.klara, []);
+  assert.deepEqual(f.klara, [null, null]);
   const p = f.tick();
   assert.equal(f.ut.textContent, "🚗 Räknar restid från kontoret ...");
   await p;
   assert.equal(f.ut.textContent, "🚗 Från kontoret (Brogatan 5, Umeå): 12 min enkel väg, 4,3 km (tur och retur 24 min)");
-  assert.equal(f.klara.length, 1);
-  assert.equal(f.klara[0].min, 12);
+  assert.equal(f.klara.length, 3);
+  assert.equal(f.klara[2].min, 12);
   assert.ok(r.urls[0].endsWith("&q=Storgatan%2022"), "adressen skickas trimmad");
 });
 
@@ -186,7 +186,7 @@ test("kopplaRestid: ett gammalt svar skriver inte över en nyare adress", async 
   slapp({ body: [{ lat: "63.8", lon: "20.1", display_name: "x" }] });
   await forsta;                   // första svaret kommer sist men gäller inte längre
   assert.match(f.ut.textContent, /: 20 min enkel väg/);
-  assert.deepEqual(f.klara.map((v) => v.min), [20]);
+  assert.deepEqual(f.klara.map((v) => v && v.min), [null, null, 20]);
 });
 
 test("kopplaRestid: ett gammalt fel skriver inte över en nyare adress", async () => {
@@ -203,7 +203,7 @@ test("kopplaRestid: ett gammalt fel skriver inte över en nyare adress", async (
   slapp({ body: [] });
   await forsta;
   assert.match(f.ut.textContent, /: 10 min enkel väg/);
-  assert.deepEqual(f.klara.map((v) => v && v.min), [10]);
+  assert.deepEqual(f.klara.map((v) => v && v.min), [null, null, 10]);
 });
 
 // BACKLOG P2, rättat i PR #1 (senaste = "" vid varje inmatning).
@@ -215,7 +215,7 @@ test("kopplaRestid: svar på väg skriver inte över en kortad adress", async ()
   f.skriv("Stor");
   await p;
   assert.equal(f.ut.textContent, "");
-  assert.deepEqual(f.klara, [null]);
+  assert.deepEqual(f.klara, [null, null]);
 });
 
 // Scenariojakt 2026-11-25: mäklaren byter flik i mobil medan restiden räknas. Fältet är borta ur sidan
@@ -227,5 +227,5 @@ test("kopplaRestid: svar som kommer när fältet tagits bort ur sidan ignoreras"
   const p = f.tick();
   f.input.isConnected = false;
   await p;
-  assert.deepEqual(f.klara, []);
+  assert.deepEqual(f.klara, [null]);
 });
