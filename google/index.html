@@ -352,8 +352,12 @@ const VARNING = `<div class="warnbox"><b>Så fungerar Google:</b> kunden bokar d
   Vill fotografen inte ta jobbet måste bokningen tas bort i efterhand, och då får kunden ett mejl om att den är inställd.</div>`;
 
 function vyKalender() {
-  const start = mandag(V.kalVecka), H0 = 7, H1 = 18, PX = 44;
+  const start = mandag(V.kalVecka), PX = 44;
   const dagar = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  // 07 till 18, och längre när schemat eller veckans bokningar går utanför
+  const oppna = Object.values(S.schema).filter(s => s.pa), veckans = S.bokningar.filter(b => dagar.some(d => iso(d) === b.datum));
+  const H0 = Math.floor(Math.min(420, ...oppna.map(s => minuter(s.fran)), ...veckans.map(b => b.start)) / 60);
+  const H1 = Math.ceil(Math.max(1080, ...oppna.map(s => minuter(s.till)), ...veckans.map(b => b.start + b.min)) / 60);
   const idag = iso(new Date());
   const valt = hitta(V.valt);
   return app("kalender", `<h1>Veckovy</h1><p class="sub">Randigt = bokningsbar tid enligt bokningsschemat. Blått = bokat.</p>${VARNING}

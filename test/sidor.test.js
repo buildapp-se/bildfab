@@ -208,6 +208,22 @@ test("google: det ifyllda ligger kvar efter Avbryt, och bokningen får det", asy
   assert.deepEqual([b.fornamn, b.restid.min], ["Anna", 15]);
 });
 
+test("google Veckovy: tider före 07 och efter 18 ryms i rutnätet", async (t) => {
+  const p = await sida(t, "google/index.html");
+  await p.evaluate(() => {
+    Object.assign(S.schema[5], { fran: "05:00", till: "21:00" });
+    S.bokningar = [300, 1140].map((start, i) => ({ ...S.bokningar[0], id: "s" + i, datum: "2026-12-11", start }));
+    location.hash = "#/kalender";
+  });
+  await p.waitForSelector(".ev");
+  const utanfor = await p.evaluate(() => [...document.querySelectorAll(".ev, .open")].filter((e) => {
+    const a = e.getBoundingClientRect(), k = e.parentElement.getBoundingClientRect();
+    return a.top < k.top - 1 || a.bottom > k.bottom + 1;
+  }).length);
+  assert.equal(utanfor, 0);
+  assert.equal(await p.locator(".hours span").count(), 16);
+});
+
 // ---------- mvp ----------
 test("mvp: hela förfrågan, fokus på tackrubriken och rätt kalenderfil", async (t) => {
   const p = await sida(t, "mvp/index.html");
