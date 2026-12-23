@@ -12,6 +12,11 @@ Från granskningen 2026-10-28. P1 rättat samma dag.
 
 - mobil: Skicka går att trycka medan restiden räknas (upp till 20 s om tjänsterna hänger). Då antas 30 min enkel väg och fotografen ser "–" som restid tills hans app laddas om. Demotak: i Worker-bygget räknas restiden på servern före bokningen.
 
+## Rättat 2026-12-23, round 5 review (grenen `kvot5/2026-12-23`)
+Oberoende granskning av användarpasset nedan: hela diffen från `5d16a3a`, och gammal och ny version körda bredvid varandra i Chromium med låtsade restidssvar, 393 och 1280 px. Två fel, båda införda samma dag, med test som faller utan rättningen. Testerna 42 av 42.
+- mobil: vald tid försvann när adressen rättades. Medan restiden räknas antas 30 min resa, och en tid som bara ryms med kortare resa släpptes och kom inte tillbaka (demodatan: 13:00 samma dag som jobbet 10:00). Nu läggs den tillbaka när svaret kommit, om den ryms och ingen annan dag eller tid valts.
+- mobil: "Jobbet och resan ryms inte på en arbetsdag" låg hopklämd i en tredjedel av bredden, sex rader i 393 px. Nu hela bredden, två rader.
+
 ## Rättat 2026-12-23, användarpass (grenen `kvot4/2026-12-23`)
 Alla flöden i google, cal, mobil och mvp från första besöket till bokat, 393 och 1280 px, Chromium med låtsade restidssvar (inga nätanrop); tvåtelefonsidan även i WebKit och Firefox. `test/sidor.test.js` är ny: varje rättning har ett test som föll på gammal kod. Reglerna för lediga tider och mvp:s .ics-tider är provade genom att bryta koden på 14 ställen, alla 14 upptäcktes. Testerna 41 av 41. axe på 16 vyer i 393, 640 och 1280 px: inga JS-fel, ingen sidledsscroll; kvar är bara `label-content-name-mismatch` på mobilens dagknappar ("tor 10" läses "torsdag 10 december", avsett sedan nattpass 6).
 - alla sidor: när adressen byttes låg den förra adressens restid kvar tills det nya svaret kom, och i mobil och mvp sparades den i utkastet: efter en omladdning visades 15 min till Åsele för gott, och det gick att boka på det. Nu släpps den direkt, sidan säger att restiden räknas, och en omladdning räknar om.
