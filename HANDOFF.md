@@ -1,5 +1,5 @@
 ---
-reviewedAt: 2026-12-09
+reviewedAt: 2026-12-23
 ---
 # Handoff
 
@@ -58,3 +58,5 @@ Verifierat lokalt i Chromium: axe-core färgkontrast och scrollable-region-focus
 **2026-12-09, nattpass 10** (worktree `C:\dev\_wt\bildfab-1209d`, grenen `natt10/2026-12-09`): inga agentbara punkter i BACKLOG (alla P3 kräver Bildfab, inloggning eller smakval). Tangentbordspass i Chrome, WebKit och Firefox: Google-demons bokningsruta är en inbyggd dialog, fokus följer med vid omritning i google, cal och mobil, och mvp flyttar fokus till stegets rubrik. Se BACKLOG "nattpass 10". Skripten ligger i `%TEMP%\aifabriken-lanes\natt10-bildfab\`.
 
 **2026-12-09, nattpass 14** (worktree `C:\dev\_wt\bildfab-1209h`, grenen `natt14/2026-12-09`): inga agentbara punkter i BACKLOG (alla P3 kräver Bildfab, inloggning eller smakval). Tomma lägen och fellägen: tom och blockerad lagring, offline, hängande restid, extrema värden. Fyra fel rättade i mvp, google och cal, se BACKLOG "nattpass 14". Gränsen 100 000 kvm i mvp är agentens val. Skripten ligger i `%TEMP%\aifabriken-lanes\natt14-bildfab\`.
+
+**2026-12-23, användarpass** (worktree `C:\dev\_wt\bildfab-1223l`, grenen `kvot4/2026-12-23`, klar): demosidorna använda som kund och fotograf, och all källkod läst. Elva fel rättade, se BACKLOG "användarpass". Nytt: `test/sidor.test.js` kör sidornas flöden i webbläsare, se Tester i CONTEXT; sidskripten hade inga tester i repot förut. `restid.js` ändrad, så `?v=2026-12-23`. Mutationstestet är inte omkört efter ändringen i `restid.js`. Inte prövat: riktig telefon, riktiga restidstjänster, och ingen oberoende granskning av diffen (inget Agent-verktyg i sessionen). Skripten ligger i `%TEMP%\aifabriken-lanes\kvot4-bildfab\`.

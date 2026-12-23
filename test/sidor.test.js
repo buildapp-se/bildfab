@@ -119,6 +119,7 @@ test("mobil: för lång resa förklaras i stället för 'Välj en annan dag'", a
   await p.fill("#adress", "Storgatan 1, Sundsvall");
   await vantaText(p, "#tider", /ryms inte på en arbetsdag/);
   assert.equal(await p.textContent("#skicka"), "Inga lediga tider");
+  assert.equal(await p.getAttribute("#dagar", "tabindex"), "0", "dagraden går att rulla utan valbar dag");
 });
 
 test("mobil fotograf: Nej går att ångra, och glöms vid flikbyte", async (t) => {

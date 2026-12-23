@@ -261,6 +261,7 @@ function makDelar() {
   $("#tot").innerHTML = `<div><span>Fotografering</span><b>${fmtMin(p.min)}</b></div><div><span>Restid t/r</span><b>${M.restid ? fmtMin(M.restid.min * 2) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}</b></div>`;
   $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" aria-pressed="${d === M.datum}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
+  $("#dagar").tabIndex = M.datum ? -1 : 0; // alla dagar avstängda: raden måste ändå gå att rulla med tangentbordet
   $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}" aria-pressed="${t === M.tid}">${hhmm(t)}</button>`).join("") 
     // tider är bara tom när ingen dag har en ledig tid: säg varför, "välj en annan dag" hjälper inte
     : Object.values(S.schema).some(s => s.pa && forstaStart(s, r) + p.min + r <= minuter(s.till)) || !dagar.length ? `<p class="none">Inga lediga tider de närmaste veckorna.</p>`
@@ -293,7 +294,7 @@ function makBoka() {
       ${M.kund === "arkitekt" ? `<p class="hint">Osäker på datum, eller ett större uppdrag? <a href="../mvp/index.html" target="_top">Skicka en förfrågan med önskade datum</a> i stället.</p>` : ""}</div>
     <div class="sec"><h2>2 · Adress</h2><input id="adress" placeholder="Gata och nummer, ort" value="${esc(M.adress)}" autocomplete="street-address">
       <p class="hint" id="restid">${M.restid ? `🚗 ${esc(restidText(M.restid))}` : "Restiden räknas ut från Bildfabs kontor."}</p><div class="tot" id="tot"></div></div>
-    <div class="sec"><h2>3 · Dag</h2><div class="chips" id="dagar"></div></div>
+    <div class="sec"><h2>3 · Dag</h2><div class="chips" id="dagar" role="group" aria-label="Dagar"></div></div>
     <div class="sec"><h2 id="tidrubrik">4 · Tid</h2><div class="slots" id="tider"></div>
       <p class="hint">Bara tider där fotografen hinner köra dit och hem visas.</p></div>
     <div class="sec"><h2>5 · Du</h2><div id="profil">${makProfilHtml()}</div></div>
