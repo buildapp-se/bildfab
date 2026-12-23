@@ -337,7 +337,7 @@ function fotForfragningar() {
     <p>📍 <a href="${kartlank(b.adress)}" target="_blank" rel="noopener">${esc(b.adress)}</a></p>
     <p>👤 ${esc(b.namn)}${b.firma ? ", " + esc(b.firma) : ""} · <a href="tel:${esc(b.telefon.replace(/\s/g, ""))}">${esc(b.telefon)}</a></p>
     ${totHtml(b)}
-    ${F.avbojer === b.id ? `<div class="reasons">${["Fullt den dagen", "För långt bort", "Går det dagen efter?", "Ring mig"].map(r => `<button data-nejorsak="${b.id}" data-orsak="${r}">${r}</button>`).join("")}</div>`
+    ${F.avbojer === b.id ? `<div class="reasons">${["Fullt den dagen", "För långt bort", "Går det dagen efter?", "Ring mig"].map(r => `<button data-nejorsak="${b.id}" data-orsak="${r}">${r}</button>`).join("")}<button data-act="angranej" data-id="${b.id}">Avbryt</button></div>`
       : `<div class="yn"><button class="nej" data-nej="${b.id}">Nej</button><button class="ja" data-ja="${b.id}">Ja</button></div>`}
   </div>`).join("") : `<p class="none">Inga obesvarade förfrågningar. 👍</p>`;
 }
@@ -397,12 +397,13 @@ const hitta = id => S.bokningar.find(b => b.id === id);
 document.addEventListener("click", e => {
   const el = e.target.closest("button"); if (!el) return;
   const d = el.dataset;
-  if (d.flik) { if (ROLL === "fotograf") F.flik = d.flik; else M.flik = d.flik; render(); return; }
+  if (d.flik) { if (ROLL === "fotograf") { F.flik = d.flik; F.avbojer = null; } else M.flik = d.flik; render(); return; }
   if (d.kund) { M.kund = d.kund; M.paket = PAKET.find(p => p.kund === d.kund).id; render(); return; }
   if (d.paket) { M.paket = d.paket; document.querySelectorAll("[data-paket]").forEach(b => b.classList.toggle("on", b === el)); makDelar(); return; }
   if (d.dag) { M.datum = d.dag; M.tid = null; makDelar(); return; }
   if (d.tid) { M.tid = Number(d.tid); makDelar(); return; }
   if (d.act === "installera") { M.installera = false; render(); return; }
+  if (d.act === "angranej") { F.avbojer = null; render(); document.querySelector(`[data-nej="${d.id}"]`)?.focus(); return; }
   if (d.act === "redigera") { M.redigera = true; $("#profil").innerHTML = makProfilHtml(); return; }
   if (d.act === "skicka") {
     if ($("#profilform") && !sparaIfyllt()) return;

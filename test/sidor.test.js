@@ -121,6 +121,18 @@ test("mobil: för lång resa förklaras i stället för 'Välj en annan dag'", a
   assert.equal(await p.textContent("#skicka"), "Inga lediga tider");
 });
 
+test("mobil fotograf: Nej går att ångra, och glöms vid flikbyte", async (t) => {
+  const p = await sida(t, "mobil/app.html?roll=fotograf");
+  await p.click("[data-nej]");
+  await p.click("[data-act=angranej]", { timeout: 3000 });
+  assert.equal(await p.locator("[data-ja]").count(), 1);
+  assert.equal(await fokus(p), "Nej");
+  await p.click("[data-nej]");
+  await p.click("[data-flik=kalender]");
+  await p.click("[data-flik=forfragningar]");
+  assert.equal(await p.locator("[data-ja]").count(), 1);
+});
+
 test("mobil: lediga tider hinner med resan, och krockar inte med andra jobb", async (t) => {
   const p = await sida(t, "mobil/app.html");
   const l = await p.evaluate(() => {
