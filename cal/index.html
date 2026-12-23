@@ -519,7 +519,7 @@ function vyBokningar(flik) {
     kommande: b => b.status === "accepted" && kommer(b),
     avbokade: b => b.status === "rejected" || b.status === "cancelled",
   }[flik];
-  const lista = S.bokningar.filter(urval).sort((a, b) => (a.datum + pad(a.start)).localeCompare(b.datum + pad(b.start)));
+  const lista = S.bokningar.filter(urval).sort((a, b) => a.datum.localeCompare(b.datum) || a.start - b.start);
   const rad = b => `<div class="bk">
     <div class="when"><b>${esc(kort(b.datum))}</b><span>${tidsspann(b)}</span><span class="badge ${b.status}">${STATUS[b.status]}</span></div>
     <div><h2>${esc(typ(b.typ).namn)} mellan Bildfabriken och ${esc(b.namn)}</h2>

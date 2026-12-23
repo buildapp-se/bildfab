@@ -343,7 +343,7 @@ function fotForfragningar() {
 }
 function fotKalender() {
   const idag = iso(new Date());
-  const jobb = S.bokningar.filter(b => b.status === "accepted" && b.datum >= idag).sort((a, b) => (a.datum + pad(a.start)).localeCompare(b.datum + pad(b.start)));
+  const jobb = S.bokningar.filter(b => b.status === "accepted" && b.datum >= idag).sort((a, b) => a.datum.localeCompare(b.datum) || a.start - b.start);
   const perDag = {}; jobb.forEach(b => (perDag[b.datum] ||= []).push(b));
   $("#main").innerHTML = Object.keys(perDag).length ? Object.entries(perDag).map(([d, lista]) => {
     const total = lista.reduce((s, b) => s + b.min + resa(b) * 2, 0);

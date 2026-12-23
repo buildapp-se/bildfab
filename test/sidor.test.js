@@ -177,6 +177,20 @@ test("cal: en förfrågan vars dag passerat går inte att svara på i inkorgen e
   assert.equal(await p.locator("[data-act=avboka-start]").count(), 0);
 });
 
+test("cal: Kommande sorteras på klockslag, även efter 16:40", async (t) => {
+  const p = await sida(t, "cal/index.html");
+  await p.evaluate(() => { S.bokningar = [1020, 540].map((start, i) => ({ ...S.bokningar[0], id: "s" + i, datum: "2026-12-14", start })); location.hash = "#/admin/kommande"; });
+  await p.waitForSelector(".bk");
+  assert.deepEqual((await p.locator(".bk .when > span:nth-child(2)").allTextContents()).map((s) => s.slice(0, 5)), ["09:00", "17:00"]);
+});
+
+test("mobil fotograf: Jobb sorteras på klockslag, även efter 16:40", async (t) => {
+  const p = await sida(t, "mobil/app.html?roll=fotograf");
+  await p.evaluate(() => { S.bokningar = [1020, 540].map((start, i) => ({ ...S.bokningar[0], id: "s" + i, datum: "2026-12-14", start })); spara(); });
+  await p.click("[data-flik=kalender]");
+  assert.deepEqual(await p.locator(".job .t").allTextContents(), ["09:00", "17:00"]);
+});
+
 // ---------- google ----------
 const GOO = { fornamn: "Anna", efternamn: "Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
 test("google: det ifyllda ligger kvar efter Avbryt, och bokningen får det", async (t) => {
