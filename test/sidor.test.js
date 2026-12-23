@@ -224,6 +224,36 @@ test("google Veckovy: tider före 07 och efter 18 ryms i rutnätet", async (t) =
   assert.equal(await p.locator(".hours span").count(), 16);
 });
 
+// ---------- lediga tider i cal och google ----------
+test("cal: förfrågningar håller tiden med 30 min buffert, avböjda släpper den, blockerad dag är stängd", async (t) => {
+  const p = await sida(t, "cal/index.html");
+  const l = await p.evaluate(() => {
+    const b = (status) => { S.bokningar = [{ typ: "lagenhet", status, datum: "2026-12-14", start: 600 }]; return lediga("lagenhet", "2026-12-14"); };
+    const ut = { pending: b("pending"), rejected: b("rejected") };
+    S.blockerade = ["2026-12-14"];
+    return { ...ut, blockerad: lediga("lagenhet", "2026-12-14"), helg: lediga("lagenhet", "2026-12-12") };
+  });
+  // jobbet 10:00-11:30 plus buffert: 08:00 slutar 09:30 och ryms precis, nästa är 12:00, sista 14:30
+  assert.deepEqual(l.pending, [480, 720, 750, 780, 810, 840, 870]);
+  assert.equal(l.rejected.length, 14);
+  assert.deepEqual([l.blockerad, l.helg], [[], []]);
+});
+
+test("google: längd plus buffert, max per dag, 24 h varsel och 60 dagars fönster", async (t) => {
+  const p = await sida(t, "google/index.html");
+  const l = await p.evaluate(() => {
+    S.bokningar = [{ datum: "2026-12-14", start: 630, min: 120 }];
+    const ut = { jobb: lediga("2026-12-14"), tom: lediga("2026-12-15"), varsel: lediga("2026-12-10"), fonster: [lediga("2027-02-05").length, lediga("2027-02-08").length] };
+    S.maxPerDag = 1;
+    return { ...ut, full: lediga("2026-12-14") };
+  });
+  assert.deepEqual(l.tom, [480, 630, 780]);
+  assert.deepEqual(l.jobb, [480, 780]);
+  assert.deepEqual(l.varsel, [630, 780]);
+  assert.deepEqual(l.fonster, [2, 0], "dag 58 (fredag, kort dag) är öppen, dag 61 stängd");
+  assert.deepEqual(l.full, []);
+});
+
 // ---------- skärmläsare ----------
 test("valt paket, dag och tid i mobil och vald dag i cal sägs som valda, inte bara med färg", async (t) => {
   const p = await sida(t, "mobil/app.html");
