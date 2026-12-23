@@ -278,6 +278,23 @@ test("korta besked hamnar i en statusruta som fanns innan de kom", async (t) => 
 });
 
 // ---------- mvp ----------
+test("mvp: ett restidssvar som kommer efter Skicka hamnar inte i nästa förfrågan", async (t) => {
+  const p = await sida(t, "mvp/index.html", { resa: { min: 95, vanta: 1500 } });
+  await p.locator("label.card").first().click();
+  await p.click("#fwd");
+  await p.fill("[name=adress]", "Torget 1");
+  await vantaText(p, "#restid", /Räknar restid/);
+  await p.waitForTimeout(1000); // anropet är på väg
+  await p.evaluate(() => { valdaDatum = ["2026-12-14"]; steg = 3; visaSteg(); });
+  await fyll(p, { foretag: "Demomäklarna", namn: "Anna Öhman", epost: "anna@example.se" });
+  await p.locator("[name=gdpr]").check();
+  await p.click("#send");
+  await vantaText(p, "#klar-ref", /BF-1042/);
+  await p.waitForTimeout(3500);
+  assert.equal(await p.textContent("#restid"), "");
+  assert.equal(await p.evaluate(() => aktuellRestid), null);
+});
+
 test("mvp: hela förfrågan, fokus på tackrubriken och rätt kalenderfil", async (t) => {
   const p = await sida(t, "mvp/index.html");
   await p.locator("label.card").first().click();
