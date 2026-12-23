@@ -167,6 +167,16 @@ test("cal: det ifyllda ligger kvar när kunden byter tid, och bokningen får det
   assert.equal(await p.inputValue("[name=namn]"), "", "nästa bokning börjar tom");
 });
 
+test("cal: en förfrågan vars dag passerat går inte att svara på i inkorgen eller avboka", async (t) => {
+  const p = await sida(t, "cal/index.html#/admin/inkorg", { tid: "2026-12-09T09:00:00+01:00" });
+  assert.equal(await p.locator("[data-act=godkann]").count(), 1);
+  await p.evaluate(() => { S.bokningar[1].datum = "2026-12-08"; render(); });
+  assert.equal(await p.locator("[data-act=godkann], [data-act=avboj-start]").count(), 0);
+  await p.evaluate(() => { location.hash = "#/b/b2"; });
+  await vantaText(p, "h1", /fick inget svar/);
+  assert.equal(await p.locator("[data-act=avboka-start]").count(), 0);
+});
+
 // ---------- google ----------
 const GOO = { fornamn: "Anna", efternamn: "Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
 test("google: det ifyllda ligger kvar efter Avbryt, och bokningen får det", async (t) => {

@@ -313,6 +313,7 @@ function mejlMottagen(b) {
     `Hej ${b.namn.split(" ")[0]}!\n\nDin bokningsförfrågan har skickats till Bildfabriken. Tiden är preliminärt reserverad, och du får ett nytt mejl när fotografen har bekräftat.\n\n${detaljer(b)}`, b.id, ["hantera"]);
 }
 const hitta = id => S.bokningar.find(b => b.id === id);
+const kommer = b => b.datum >= iso(new Date()); // en förfrågan vars dag passerat finns inget kvar att svara på eller avboka
 
 function skapa(b) {
   S.bokningar.push(b);
@@ -469,8 +470,9 @@ function vyStatus(b) {
     accepted: ["✓", "var(--okbg)", "Bokningen är bekräftad", "En bekräftelse har skickats till " + esc(b.epost) + "."],
     rejected: ["×", "var(--nobg)", "Bokningen kunde inte bekräftas", b.orsak ? "Orsak: " + esc(b.orsak) : "Välj gärna en annan tid."],
     cancelled: ["×", "var(--nobg)", "Bokningen är avbokad", b.orsak ? "Orsak: " + esc(b.orsak) : ""],
-  }[b.status];
-  const kanAvboka = b.status === "pending" || b.status === "accepted";
+    obesvarad: ["⏳", "var(--pendbg)", "Förfrågan fick inget svar", "Dagen har passerat. Välj gärna en ny tid."],
+  }[b.status === "pending" && !kommer(b) ? "obesvarad" : b.status];
+  const kanAvboka = (b.status === "pending" || b.status === "accepted") && kommer(b);
   return `<div class="wrap"><div class="status">
     <div class="ico" style="background:${st[1]}">${st[0]}</div>
     <h1>${st[2]}</h1><p>${st[3]}</p>
@@ -495,7 +497,7 @@ function vyStatus(b) {
 const STATUS = { pending: "Obekräftad", accepted: "Bekräftad", rejected: "Avböjd", cancelled: "Avbokad" };
 
 function admin(aktiv, innehall) {
-  const obek = S.bokningar.filter(b => b.status === "pending" && b.datum >= iso(new Date())).length;
+  const obek = S.bokningar.filter(b => b.status === "pending" && kommer(b)).length;
   const länk = (h, txt, n) => `<a href="#/admin/${h}" class="${aktiv === h ? "on" : ""}">${txt}${n ? `<span class="n">${n}</span>` : ""}</a>`;
   return `<div class="admin">
     <nav class="side" aria-label="Fotografens meny">
@@ -512,10 +514,9 @@ function admin(aktiv, innehall) {
 }
 
 function vyBokningar(flik) {
-  const nu = iso(new Date());
   const urval = {
-    obekraftade: b => b.status === "pending" && b.datum >= nu, // en förfrågan vars dag passerat finns inget kvar att svara på
-    kommande: b => b.status === "accepted" && b.datum >= nu,
+    obekraftade: b => b.status === "pending" && kommer(b),
+    kommande: b => b.status === "accepted" && kommer(b),
     avbokade: b => b.status === "rejected" || b.status === "cancelled",
   }[flik];
   const lista = S.bokningar.filter(urval).sort((a, b) => (a.datum + pad(a.start)).localeCompare(b.datum + pad(b.start)));
@@ -542,7 +543,7 @@ function vyBokningar(flik) {
 // Framtida bokningar (obekräftade och bekräftade) som inte längre ryms i schemat eller ligger på en blockerad dag. Cal.com låter dem ligga kvar.
 const utanforSchema = () => S.bokningar.filter(b => {
   const dag = S.schema[fromIso(b.datum).getDay()];
-  return ["pending", "accepted"].includes(b.status) && b.datum >= iso(new Date()) &&
+  return ["pending", "accepted"].includes(b.status) && kommer(b) &&
     (!dag.pa || S.blockerade.includes(b.datum) || b.start < minuter(dag.fran) || b.start + typ(b.typ).min > minuter(dag.till));
 });
 
@@ -572,9 +573,9 @@ function vyInkorg() {
   const foto = V.mejlflik === "foto";
   const lista = S.mejl.filter(m => (m.till === FOTOGRAF) === foto).sort((a, b) => b.tid - a.tid);
   const knapp = (k, m) => {
-    const b = hitta(m.bokning);
-    if (k === "godkann" && b?.status === "pending") return `<button class="btn" data-act="godkann" data-id="${b.id}">Godkänn</button>`;
-    if (k === "avboj" && b?.status === "pending") return `<button class="btn no" data-act="avboj-start" data-id="${b.id}" data-go="1">Avböj</button>`;
+    const b = hitta(m.bokning), oppen = b?.status === "pending" && kommer(b);
+    if (k === "godkann" && oppen) return `<button class="btn" data-act="godkann" data-id="${b.id}">Godkänn</button>`;
+    if (k === "avboj" && oppen) return `<button class="btn no" data-act="avboj-start" data-id="${b.id}" data-go="1">Avböj</button>`;
     if (k === "hantera") return `<a class="btn sec" href="#/b/${m.bokning}">Hantera bokning</a>`;
     if (k === "boka") return `<a class="btn sec" href="#/t/${b?.typ || ""}">Boka en annan tid</a>`;
     return "";
