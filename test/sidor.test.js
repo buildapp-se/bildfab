@@ -149,8 +149,61 @@ test("mobil: lediga tider hinner med resan, och krockar inte med andra jobb", as
 
 // ---------- cal ----------
 const CAL = { namn: "Anna Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
+test("cal: det ifyllda ligger kvar när kunden byter tid, och bokningen får det", async (t) => {
+  const p = await sida(t, "cal/index.html#/t/villa");
+  await p.locator("[data-act=valjtid]").first().click();
+  await fyll(p, CAL);
+  await p.click("text=Tillbaka");
+  await p.locator("[data-act=valjtid]").nth(1).click();
+  assert.equal(await p.inputValue("[name=namn]"), CAL.namn);
+  await vantaText(p, "#restid", /15 min enkel/);
+  await p.click("#bokform button[type=submit]");
+  await vantaText(p, "h1", /Förfrågan skickad/);
+  assert.equal(await fokus(p), "Förfrågan skickad");
+  const b = await p.evaluate(() => S.bokningar.at(-1));
+  assert.deepEqual([b.namn, b.restid.min, b.status], [CAL.namn, 15, "pending"]);
+  await p.click("text=Boka en till tid");
+  await p.locator("[data-act=valjtid]").first().click();
+  assert.equal(await p.inputValue("[name=namn]"), "", "nästa bokning börjar tom");
+});
 
 // ---------- google ----------
 const GOO = { fornamn: "Anna", efternamn: "Wallström", epost: "anna@example.se", telefon: "070 123 45 67", adress: "Björkvägen 4, Umeå" };
+test("google: det ifyllda ligger kvar efter Avbryt, och bokningen får det", async (t) => {
+  const p = await sida(t, "google/index.html");
+  await p.locator("[data-act=valjtid]").first().click();
+  await fyll(p, GOO);
+  await p.click("[data-act=stangmodal]");
+  await p.locator("[data-act=valjtid]").nth(1).click();
+  assert.equal(await p.inputValue("[name=fornamn]"), "Anna");
+  await vantaText(p, "#restid", /15 min enkel/);
+  await p.click("#bokform button[type=submit]");
+  await vantaText(p, "h1", /Du har bokat/);
+  assert.equal(await fokus(p), "Du har bokat");
+  const b = await p.evaluate(() => S.bokningar.at(-1));
+  assert.deepEqual([b.fornamn, b.restid.min], ["Anna", 15]);
+});
 
 // ---------- mvp ----------
+test("mvp: hela förfrågan, fokus på tackrubriken och rätt kalenderfil", async (t) => {
+  const p = await sida(t, "mvp/index.html");
+  await p.locator("label.card").first().click();
+  await p.click("#fwd");
+  await fyll(p, { adress: "Björkvägen 4", yta: "260" });
+  await p.click("#fwd");
+  await p.locator(".day:not([disabled])").first().click();
+  await p.locator("label.pill", { hasText: "Förmiddag" }).click();
+  await p.click("#fwd");
+  await fyll(p, { foretag: "Öhmans; Mäklare, AB", namn: "Anna Öhman", epost: "anna@example.se" });
+  await p.locator("[name=gdpr]").check();
+  await p.click("#send");
+  await vantaText(p, "#klar-ref", /BF-1042/);
+  await p.waitForFunction(() => document.activeElement.matches("#view-klar h1"), null, { timeout: 3000 });
+  await p.click("text=Se den i fotografvyn");
+  await p.locator("[data-ref='BF-1042'] [data-a=bekrafta]").click();
+  const ics = await p.evaluate(() => icsText(laddaBokningar()[0], new Date("2026-12-09T08:00:00Z")).replace(/\r\n /g, ""));
+  const dag = (await p.evaluate(() => laddaBokningar()[0].valtDatum)).replaceAll("-", "");
+  // Bostad 1,5 h + två påbörjade 100 kvm över 150 = 2,5 h
+  assert.ok(ics.includes(`DTSTART;TZID=Europe/Stockholm:${dag}T090000\r\nDTEND;TZID=Europe/Stockholm:${dag}T113000\r\n`), ics);
+  assert.ok(ics.includes("SUMMARY:Foto: Öhmans\\; Mäklare\\, AB (BF-1042)\r\n"), ics);
+});

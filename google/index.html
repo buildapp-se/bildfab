@@ -252,7 +252,13 @@ const utanforSchema = () => S.bokningar.filter(b => {
   const dag = S.schema[fromIso(b.datum).getDay()];
   return b.datum >= iso(new Date()) && (!dag.pa || b.start < minuter(dag.fran) || b.start + b.min > minuter(dag.till));
 });
-const V = { vecka: forstaLedigaVecka(), kalVecka: 0, valt: null, mejlflik: "foto", restid: null };
+const V = { vecka: forstaLedigaVecka(), kalVecka: 0, valt: null, mejlflik: "foto", restid: null, ifyllt: null };
+// Det kunden skrivit ligger kvar när hen går tillbaka och byter tid (tills bokningen är gjord).
+document.addEventListener("input", e => { const f = e.target.form; if (f?.id === "bokform") V.ifyllt = Object.fromEntries(new FormData(f)); });
+function fyllBokform() {
+  for (const [k, v] of Object.entries(V.ifyllt || {})) $("#bokform")[k].value = v;
+  if ($("#adress").value) $("#adress").dispatchEvent(new Event("input")); // räkna restiden igen
+}
 const namn = b => `${b.fornamn} ${b.efternamn}`;
 const hitta = id => S.bokningar.find(b => b.id === id);
 const detaljer = b => `${S.titel}\n${langt(b.datum)}, ${hhmm(b.start)}–${hhmm(b.start + b.min)}\nAdress: ${b.adress}` +
@@ -321,6 +327,7 @@ function visaFormular(datum, t) {
   $("#modal").showModal();
   V.restid = null;
   kopplaRestid($("#adress"), $("#restid"), r => V.restid = r, ". (Demotillägg: Google kan inte räkna restid.)");
+  fyllBokform();
   $("#bokform input").focus();
 }
 
@@ -446,7 +453,11 @@ addEventListener("storage", e => {
   S = ladda();
   if (!document.activeElement?.matches("#app input, #app textarea, #app select")) render();
 });
-addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => {
+  render(); scrollTo(0, 0);
+  // Länken eller knappen man tryckte på är borta: börja på nya vyns rubrik, inte på sidans topp.
+  if (document.activeElement === document.body) { const h = $("#app h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+});
 $("#modal").addEventListener("close", e => e.target.innerHTML = "");
 
 document.addEventListener("click", e => {
@@ -462,7 +473,7 @@ document.addEventListener("click", e => {
   else if (act === "svar") { hitta(id).svar = el.dataset.s; spara(); toast(`Svaret ${el.dataset.s} skickas till Bildfabriken. Tiden är bokad oavsett.`); }
   else if (act === "mejlflik") { e.preventDefault(); V.mejlflik = el.dataset.f; }
   else if (act === "stangtelefon") { $("#phone").hidden = true; return; }
-  else if (act === "aterstall") { try { localStorage.removeItem(KEY); } catch {} S = ladda(); V.vecka = forstaLedigaVecka(); $("#phone").hidden = true; toast("Demodata återställd."); }
+  else if (act === "aterstall") { try { localStorage.removeItem(KEY); } catch {} S = ladda(); V.vecka = forstaLedigaVecka(); V.ifyllt = null; $("#phone").hidden = true; toast("Demodata återställd."); }
   render();
 });
 
@@ -478,7 +489,7 @@ document.addEventListener("submit", e => {
   S.bokningar.push(b);
   mejl(b.epost, `Inbjudan: ${S.titel} med Bildfabriken, ${kort(datum)} ${hhmm(t)}`, `Din bokning är klar.\n\n${detaljer(b)}\n\nAvboka: svara Nej på inbjudan.`, b.id, "inbjudan");
   mejl(FOTOGRAF, `Ny bokning: ${S.titel} (${namn(b)}), ${kort(datum)} ${hhmm(t)}`, `${namn(b)} har bokat en tid.\n\n${detaljer(b)}`, b.id, "info");
-  spara();
+  spara(); V.ifyllt = null;
   $("#modal").close();
   V.kalVecka = Math.floor((fromIso(datum) - mandag(0) + 432e5) / (7 * 864e5)); // fotografvyn visar veckan med nya bokningen (+12 h tål sommartidsbyte)
   V.valt = b.id;

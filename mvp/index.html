@@ -779,7 +779,12 @@ function route() {
   if (vy === "fotograf") ritaLista();
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => {
+  route();
+  // Knappen man tryckte på är dold: börja på nya vyns rubrik, inte på sidans topp. Menyn i sidhuvudet behåller fokus.
+  if (document.activeElement.closest("header")) return;
+  const h = document.querySelector("section:not([hidden]) h1"); h.tabIndex = -1; h.focus({ preventScroll: true });
+});
 laddaUtkast(); visaSteg(); ritaSammanfattning(); route();
 </script>
 </body>

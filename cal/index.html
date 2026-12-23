@@ -344,7 +344,13 @@ function avboka(id, av, orsak) {
 }
 
 // ---------- vy-tillstånd ----------
-const V = { manad: null, datum: null, tid: null, avbojer: null, avbokar: false, mejlflik: "foto", restid: null };
+const V = { manad: null, datum: null, tid: null, avbojer: null, avbokar: false, mejlflik: "foto", restid: null, ifyllt: null };
+// Det kunden skrivit ligger kvar när hen går tillbaka och byter tid (tills bokningen är gjord).
+document.addEventListener("input", e => { const f = e.target.form; if (f?.id === "bokform") V.ifyllt = Object.fromEntries(new FormData(f)); });
+function fyllBokform() {
+  for (const [k, v] of Object.entries(V.ifyllt || {})) $("#bokform")[k].value = v;
+  if ($("#adress").value) $("#adress").dispatchEvent(new Event("input")); // räkna restiden igen
+}
 
 function toast(t) {
   const el = Object.assign(document.createElement("div"), { className: "toast", textContent: t });
@@ -594,7 +600,7 @@ function render() {
   $("#d-foto").classList.toggle("on", a === "admin");
   document.querySelector("[autofocus]")?.focus();
   behallFokus();
-  if ($("#adress")) { V.restid = null; kopplaRestid($("#adress"), $("#restid"), r => V.restid = r, ". (Demotillägg: kräver en liten egen tjänst kopplad via Cal-webhook.)"); }
+  if ($("#adress")) { V.restid = null; kopplaRestid($("#adress"), $("#restid"), r => V.restid = r, ". (Demotillägg: kräver en liten egen tjänst kopplad via Cal-webhook.)"); fyllBokform(); }
 }
 // En annan flik ändrade demodatan: läs om, annars skriver nästa sparning över den andra flikens ändring.
 // Rita inte om mitt i ett textfält, då tappas det som skrivs.
@@ -607,6 +613,8 @@ addEventListener("hashchange", () => {
   V.avbokar = false; V.avbojer = null;
   if (!location.hash.startsWith("#/t/")) { V.manad = null; V.datum = null; }
   render(); scrollTo(0, 0);
+  // Länken eller knappen man tryckte på är borta: börja på nya vyns rubrik, inte på sidans topp.
+  if (document.activeElement === document.body) { const h = $("#app h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 });
 
 document.addEventListener("click", e => {
@@ -627,7 +635,7 @@ document.addEventListener("click", e => {
   else if (act === "mejlflik") { e.preventDefault(); V.mejlflik = el.dataset.f; }
   else if (act === "stangtelefon") { $("#phone").hidden = true; return; }
   else if (act === "oppnamejl") { $("#phone").hidden = true; V.mejlflik = "foto"; return; }
-  else if (act === "aterstall") { try { localStorage.removeItem(KEY); } catch {} S = ladda(); $("#phone").hidden = true; toast("Demodata återställd."); }
+  else if (act === "aterstall") { try { localStorage.removeItem(KEY); } catch {} S = ladda(); V.ifyllt = null; $("#phone").hidden = true; toast("Demodata återställd."); }
   render();
 });
 
@@ -641,7 +649,7 @@ document.addEventListener("submit", e => {
     const typId = location.hash.split("/")[2];
     if (!lediga(typId, V.datum).includes(V.tid)) { $("#err").textContent = "Tiden hann bli upptagen. Välj en annan."; return; }
     const b = { id: "b" + Date.now(), typ: typId, datum: V.datum, start: V.tid, status: "pending", skapad: Date.now(), ...v, restid: V.restid };
-    skapa(b); V.tid = null;
+    skapa(b); V.tid = null; V.ifyllt = null;
     location.hash = "#/b/" + b.id;
   } else if (f.dataset.avboj) {
     avboj(f.dataset.avboj, String(fd.get("orsak")).trim()); V.avbojer = null; render();
