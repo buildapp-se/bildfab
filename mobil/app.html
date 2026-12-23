@@ -149,7 +149,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 16px 120px; }
 <header class="top" id="top"></header>
 <main id="main"></main>
 <nav class="tabs" id="tabs"></nav>
-<div id="pushyta"></div>
+<div id="pushyta" role="status"></div>
 
 <script src="../restid.js?v=2026-12-23"></script>
 <script src="../helgdag.js?v=2026-12-08"></script>
@@ -260,8 +260,8 @@ function makDelar() {
   if (!tider.includes(M.tid)) M.tid = null;
   $("#tot").innerHTML = `<div><span>Fotografering</span><b>${fmtMin(p.min)}</b></div><div><span>Restid t/r</span><b>${M.restid ? fmtMin(M.restid.min * 2) : "–"}</b></div>
     <div class="sum"><span>Total tid</span><b>${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}</b></div>`;
-  $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
-  $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}">${hhmm(t)}</button>`).join("") 
+  $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" aria-pressed="${d === M.datum}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
+  $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}" aria-pressed="${t === M.tid}">${hhmm(t)}</button>`).join("") 
     // tider är bara tom när ingen dag har en ledig tid: säg varför, "välj en annan dag" hjälper inte
     : Object.values(S.schema).some(s => s.pa && forstaStart(s, r) + p.min + r <= minuter(s.till)) || !dagar.length ? `<p class="none">Inga lediga tider de närmaste veckorna.</p>`
     : `<p class="none">Jobbet och resan ryms inte på en arbetsdag. <a href="../mvp/index.html" target="_top">Skicka en förfrågan med önskade datum</a> i stället.</p>`;
@@ -288,8 +288,8 @@ function makBoka() {
   $("#main").innerHTML = `
     ${M.installera ? `<div class="install">${logga}<div><b>Lägg Bildfab på hemskärmen</b><br>Boka på 20 sekunder och få svar som notis.</div><button data-act="installera">Lägg till</button></div>` : ""}
     <div class="sec"><h2>1 · Uppdrag</h2>
-      <div class="seg">${[["maklare", "Mäklare"], ["arkitekt", "Arkitekt / byrå"]].map(([k, t]) => `<button data-kund="${k}" class="${M.kund === k ? "on" : ""}">${t}</button>`).join("")}</div>
-      <div class="pk">${PAKET.filter(p => p.kund === M.kund).map(p => `<button data-paket="${p.id}" class="${p.id === M.paket ? "on" : ""}"><div><b>${p.namn}</b><small>${p.info}</small></div><span>${fmtMin(p.min)}</span></button>`).join("")}</div>
+      <div class="seg">${[["maklare", "Mäklare"], ["arkitekt", "Arkitekt / byrå"]].map(([k, t]) => `<button data-kund="${k}" class="${M.kund === k ? "on" : ""}" aria-pressed="${M.kund === k}">${t}</button>`).join("")}</div>
+      <div class="pk">${PAKET.filter(p => p.kund === M.kund).map(p => `<button data-paket="${p.id}" class="${p.id === M.paket ? "on" : ""}" aria-pressed="${p.id === M.paket}"><div><b>${p.namn}</b><small>${p.info}</small></div><span>${fmtMin(p.min)}</span></button>`).join("")}</div>
       ${M.kund === "arkitekt" ? `<p class="hint">Osäker på datum, eller ett större uppdrag? <a href="../mvp/index.html" target="_top">Skicka en förfrågan med önskade datum</a> i stället.</p>` : ""}</div>
     <div class="sec"><h2>2 · Adress</h2><input id="adress" placeholder="Gata och nummer, ort" value="${esc(M.adress)}" autocomplete="street-address">
       <p class="hint" id="restid">${M.restid ? `🚗 ${esc(restidText(M.restid))}` : "Restiden räknas ut från Bildfabs kontor."}</p><div class="tot" id="tot"></div></div>
@@ -399,7 +399,7 @@ document.addEventListener("click", e => {
   const d = el.dataset;
   if (d.flik) { if (ROLL === "fotograf") { F.flik = d.flik; F.avbojer = null; } else M.flik = d.flik; render(); return; }
   if (d.kund) { M.kund = d.kund; M.paket = PAKET.find(p => p.kund === d.kund).id; render(); return; }
-  if (d.paket) { M.paket = d.paket; document.querySelectorAll("[data-paket]").forEach(b => b.classList.toggle("on", b === el)); makDelar(); return; }
+  if (d.paket) { M.paket = d.paket; document.querySelectorAll("[data-paket]").forEach(b => b.setAttribute("aria-pressed", b.classList.toggle("on", b === el))); makDelar(); return; }
   if (d.dag) { M.datum = d.dag; M.tid = null; makDelar(); return; }
   if (d.tid) { M.tid = Number(d.tid); makDelar(); return; }
   if (d.act === "installera") { M.installera = false; render(); return; }

@@ -179,6 +179,7 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
 <main id="app"></main>
 <dialog id="modal" aria-labelledby="modal-h"></dialog>
 <div id="phone" hidden></div>
+<div id="besked" role="status"></div>
 
 <script src="../restid.js?v=2026-12-23"></script>
 <script>
@@ -268,7 +269,7 @@ const mejl = (till, amne, text, bokning, typ) => S.mejl.push({ id: "m" + Date.no
 
 function toast(t) {
   const el = Object.assign(document.createElement("div"), { className: "toast", textContent: t });
-  document.body.append(el); setTimeout(() => el.remove(), 3000);
+  $("#besked").append(el); setTimeout(() => el.remove(), 3000);
 }
 function avboka(id, av) {
   const b = hitta(id); if (!b) return;

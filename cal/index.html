@@ -214,6 +214,7 @@ label.f > span { display: block; margin-bottom: 5px; }
 </header>
 <main id="app"></main>
 <div id="phone" hidden></div>
+<div id="besked" role="status"></div>
 
 <script src="../restid.js?v=2026-12-23"></script>
 <script>
@@ -355,7 +356,7 @@ function fyllBokform() {
 
 function toast(t) {
   const el = Object.assign(document.createElement("div"), { className: "toast", textContent: t });
-  document.body.append(el); setTimeout(() => el.remove(), 2800);
+  $("#besked").append(el); setTimeout(() => el.remove(), 2800);
 }
 
 function visaTelefon(b) {
@@ -418,7 +419,7 @@ function vyBooker(t) {
   let celler = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"].map(d => `<span class="dow">${d}</span>`).join("") + "<span></span>".repeat(forsta);
   for (let i = 1; i <= dagar; i++) {
     const s = iso(new Date(ar, man, i));
-    celler += `<button type="button" class="${tillg[s] ? "avail" : ""}${s === V.datum ? " sel" : ""}" ${tillg[s] ? `data-act="valjdag" data-d="${s}"` : "disabled"}>${i}</button>`;
+    celler += `<button type="button" class="${tillg[s] ? "avail" : ""}${s === V.datum ? " sel" : ""}" ${tillg[s] ? `data-act="valjdag" data-d="${s}" aria-pressed="${s === V.datum}"` : "disabled"}>${i}</button>`;
   }
   const tider = V.datum ? lediga(t.id, V.datum) : [];
   return `<div class="wrap"><div class="booker">

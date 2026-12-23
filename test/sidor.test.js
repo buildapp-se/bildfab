@@ -224,6 +224,28 @@ test("google Veckovy: tider före 07 och efter 18 ryms i rutnätet", async (t) =
   assert.equal(await p.locator(".hours span").count(), 16);
 });
 
+// ---------- skärmläsare ----------
+test("valt paket, dag och tid i mobil och vald dag i cal sägs som valda, inte bara med färg", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  await mobilTid(p);
+  await p.click("[data-paket=lgh]");
+  const valda = await p.locator("[aria-pressed=true]").evaluateAll((l) => l.map((e) => Object.keys(e.dataset)[0] + ":" + e.classList.contains("on")));
+  assert.deepEqual(valda, ["kund:true", "paket:true", "dag:true", "tid:true"]);
+  const c = await sida(t, "cal/index.html#/t/villa");
+  assert.equal(await c.locator(".month [aria-pressed=true]").count(), 1);
+});
+
+test("korta besked hamnar i en statusruta som fanns innan de kom", async (t) => {
+  for (const [url, klick] of [["cal/index.html#/admin/obekraftade", "[data-act=godkann]"], ["google/index.html", "[data-act=aterstall]"]]) {
+    const p = await sida(t, url);
+    assert.equal(await p.locator("[role=status]:empty").count(), 1, url);
+    await p.locator(klick).first().click();
+    assert.equal(await p.locator("[role=status] .toast").count(), 1, url);
+  }
+  const p = await sida(t, "mobil/app.html");
+  assert.equal(await p.locator("#pushyta[role=status]").count(), 1);
+});
+
 // ---------- mvp ----------
 test("mvp: hela förfrågan, fokus på tackrubriken och rätt kalenderfil", async (t) => {
   const p = await sida(t, "mvp/index.html");
