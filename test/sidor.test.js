@@ -75,6 +75,45 @@ test("mvp: ny adress släpper den gamla restiden direkt, och en omladdning räkn
 const mobilTid = async (p) => { await p.fill("#adress", "Björkvägen 4, Umeå"); await vantaText(p, "#restid", /15 min enkel/); await p.locator("[data-tid]").first().click(); };
 const ANNA = { namn: "Anna-Karin Wallström-Öhman", firma: "Fastighetsbyrån", epost: "anna@example.se", telefon: "070 123 45 67" };
 
+test("mobil: ifyllda uppgifter räcker för att skicka, utan Spara först", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  await mobilTid(p);
+  assert.ok(await p.isDisabled("#skicka"));
+  await fyll(p, ANNA);
+  await p.click("#skicka", { timeout: 3000 });
+  assert.equal(await p.evaluate(() => S.bokningar.at(-1).namn), ANNA.namn);
+  assert.equal(await fokus(p), "Villa / radhus", "fokus på den nya bokningen");
+});
+
+test("mobil: ändrade uppgifter som inte sparats följer med bokningen", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  await fyll(p, ANNA);
+  await p.click("#profilform button");
+  await mobilTid(p);
+  await p.click("[data-act=redigera]");
+  await p.fill("[name=telefon]", "070 999 99 99");
+  await p.click("#skicka");
+  assert.equal(await p.evaluate(() => S.bokningar.at(-1).telefon), "070 999 99 99");
+});
+
+test("mobil: ogiltig e-post stoppar Skicka med fel, inget bokas", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  await mobilTid(p);
+  await fyll(p, { ...ANNA, epost: "anna@example" });
+  await p.click("#skicka", { timeout: 3000 });
+  assert.match(await p.textContent("#err"), /giltig e-post/);
+  assert.equal(await p.evaluate(() => S.bokningar.length), 2);
+});
+
+test("mobil: halvifyllda uppgifter överlever kundbyte och omladdning", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  await p.fill("[name=namn]", ANNA.namn);
+  await p.click("[data-kund=arkitekt]");
+  assert.equal(await p.inputValue("[name=namn]"), ANNA.namn);
+  await p.reload();
+  assert.equal(await p.inputValue("[name=namn]"), ANNA.namn);
+});
+
 test("mobil: lediga tider hinner med resan, och krockar inte med andra jobb", async (t) => {
   const p = await sida(t, "mobil/app.html");
   const l = await p.evaluate(() => {

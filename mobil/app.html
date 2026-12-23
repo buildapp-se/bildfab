@@ -235,7 +235,7 @@ function push(rubrik, text, vid) {
 }
 
 // ---------- MÄKLARE ----------
-const M = { flik: "boka", kund: "maklare", paket: "villa", adress: "", restid: null, datum: null, tid: null, redigera: false, installera: true };
+const M = { flik: "boka", kund: "maklare", paket: "villa", adress: "", restid: null, datum: null, tid: null, redigera: false, ifyllt: null, installera: true };
 // Utkast: påbörjade val överlever omladdning. Profilen sparas för sig.
 const UTKAST = KEY + "-utkast";
 try { Object.assign(M, JSON.parse(localStorage.getItem(UTKAST))); } catch {}
@@ -262,15 +262,16 @@ function makDelar() {
   $("#dagar").innerHTML = dagar.map(d => { const x = fromIso(d); return `<button data-dag="${d}" class="${d === M.datum ? "on" : ""}" ${ledigaPerDag[d].length ? "" : "disabled"} aria-label="${lang(d)}${helgdag(d) ? ", " + helgdag(d) : ""}${ledigaPerDag[d].length ? "" : ", inga lediga tider"}"><small>${VD[x.getDay()]}</small><b>${x.getDate()}</b></button>`; }).join("");
   $("#tider").innerHTML = tider.length ? tider.map(t => `<button data-tid="${t}" class="${t === M.tid ? "on" : ""}">${hhmm(t)}</button>`).join("") : `<p class="none">Inga lediga tider. Välj en annan dag.</p>`;
   $("#tidrubrik").textContent = M.datum ? `4 · Tid · ${lang(M.datum)}` : "4 · Tid";
-  const klar = M.adress && M.datum && M.tid != null && profil;
-  try { localStorage.setItem(UTKAST, JSON.stringify({ kund: M.kund, paket: M.paket, adress: M.adress, restid: M.restid, datum: M.datum, tid: M.tid })); } catch {}
+  const form = $("#profilform"); // ifyllt men inte sparat räcker: Skicka sparar uppgifterna
+  const klar = M.adress && M.datum && M.tid != null && (form ? form.checkValidity() : profil);
+  try { localStorage.setItem(UTKAST, JSON.stringify({ kund: M.kund, paket: M.paket, adress: M.adress, restid: M.restid, datum: M.datum, tid: M.tid, ifyllt: M.ifyllt })); } catch {}
   $("#skicka").disabled = !klar;
   $("#skicka").textContent = klar ? `Skicka förfrågan · ${fmtMin(p.min + (M.restid ? M.restid.min * 2 : 0))}`
     : !M.adress ? "Fyll i adressen" : M.tid == null ? "Välj dag och tid" : "Fyll i dina uppgifter (steg 5)";
 }
 function makProfilHtml() {
-  if (profil && !M.redigera) return `<div class="me"><div><b>${esc(profil.namn)}</b><br><small>${profil.firma ? esc(profil.firma) + " · " : ""}${esc(profil.telefon)}</small></div><button data-act="redigera">Ändra</button></div>`;
-  const p = profil || {};
+  if (profil && !M.redigera && !M.ifyllt) return `<div class="me"><div><b>${esc(profil.namn)}</b><br><small>${profil.firma ? esc(profil.firma) + " · " : ""}${esc(profil.telefon)}</small></div><button data-act="redigera">Ändra</button></div>`;
+  const p = M.ifyllt || profil || {};
   return `<form id="profilform" class="grid2">
     <input name="namn" placeholder="Ditt namn" value="${esc(p.namn)}" autocomplete="name" required>
     <input name="firma" placeholder="Företag (mäklarfirma eller byrå)" value="${esc(p.firma)}" autocomplete="organization">
@@ -292,7 +293,7 @@ function makBoka() {
     <div class="sec"><h2 id="tidrubrik">4 · Tid</h2><div class="slots" id="tider"></div>
       <p class="hint">Bara tider där fotografen hinner köra dit och hem visas.</p></div>
     <div class="sec"><h2>5 · Du</h2><div id="profil">${makProfilHtml()}</div></div>
-    <div class="cta"><button class="btn" id="skicka" data-act="skicka"></button><p class="err" id="err"></p></div>`;
+    <div class="cta"><button class="btn" id="skicka" data-act="skicka"></button><p class="err" id="err" role="alert"></p></div>`;
   makDelar();
   kopplaRestid($("#adress"), $("#restid"), r => { M.restid = r; makDelar(); });
   $("#adress").addEventListener("input", e => { M.adress = e.target.value.trim(); makDelar(); });
@@ -400,12 +401,14 @@ document.addEventListener("click", e => {
   if (d.act === "installera") { M.installera = false; render(); return; }
   if (d.act === "redigera") { M.redigera = true; $("#profil").innerHTML = makProfilHtml(); return; }
   if (d.act === "skicka") {
+    if ($("#profilform") && !sparaIfyllt()) return;
     S = ladda();
     const r = M.restid?.min ?? STANDARD_RESA, p = paket(M.paket);
     if (!lediga(p.min, M.datum, r).includes(M.tid)) { $("#err").textContent = "Tiden hann bli upptagen, välj en annan."; makDelar(); return; }
     const b = { id: "b" + Date.now(), paket: p.id, datum: M.datum, start: M.tid, min: p.min, status: "pending", adress: M.adress, restid: M.restid, skapad: Date.now(), ...profil };
     S.bokningar.push(b); spara();
     M.tid = null; M.flik = "mina"; render();
+    const h = $("#main h2"); h.tabIndex = -1; h.focus(); // Skicka-knappen är borta: börja på den nya bokningen
     push("Förfrågan skickad", `${p.namn}, ${kort(b.datum)} ${hhmm(b.start)}. Tiden är reserverad tills fotografen svarar.`);
     return;
   }
@@ -416,6 +419,19 @@ document.addEventListener("click", e => {
   if (d.nejorsak) { S = ladda(); const b = hitta(d.nejorsak); if (b?.status === "pending") { b.status = "rejected"; b.orsak = d.orsak; spara(); } F.avbojer = null; render(); return; }
 });
 
+// Sparar formuläret under "Du". Falskt om något saknas, felet visas vid Skicka.
+function sparaIfyllt() {
+  const v = Object.fromEntries([...new FormData($("#profilform"))].map(([k, x]) => [k, String(x).trim()]));
+  if (!v.namn || !v.telefon || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.epost)) { $("#err").textContent = "Fyll i namn, giltig e-post och mobil."; return false; }
+  profil = v; sparaProfil(); M.redigera = false; M.ifyllt = null; $("#err").textContent = "";
+  $("#profil").innerHTML = makProfilHtml(); makDelar(); makTabs();
+  return true;
+}
+document.addEventListener("input", e => {
+  if (!e.target.closest("#profilform")) return;
+  M.ifyllt = Object.fromEntries(new FormData($("#profilform"))); makDelar();
+});
+
 document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.id === "ledigform") {
@@ -423,11 +439,7 @@ document.addEventListener("submit", e => {
     S = ladda(); (S.ledigt ||= []).push({ fran, till: till && till > fran ? till : fran });
     S.ledigt.sort((a, b) => a.fran.localeCompare(b.fran)); spara(); e.target.reset(); render(); return;
   }
-  if (e.target.id !== "profilform") return;
-  const v = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, String(x).trim()]));
-  if (!v.namn || !v.telefon || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.epost)) { $("#err").textContent = "Fyll i namn, giltig e-post och mobil."; return; }
-  profil = v; sparaProfil(); M.redigera = false; $("#err").textContent = "";
-  $("#profil").innerHTML = makProfilHtml(); makDelar(); makTabs();
+  if (e.target.id === "profilform") sparaIfyllt();
 });
 
 document.addEventListener("change", e => {
