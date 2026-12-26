@@ -181,7 +181,7 @@ label.f > span { display: block; font-size: 12px; color: var(--muted); margin-bo
 <div id="phone" hidden></div>
 <div id="besked" role="status"></div>
 
-<script src="../restid.js?v=2026-12-23"></script>
+<script src="../restid.js?v=2026-12-26"></script>
 <script>
 const FOTOGRAF = "info@bildfab.se";
 const KEY = "bildfab-google-demo";
@@ -240,9 +240,12 @@ function lediga(datum) {
   return ut;
 }
 
-// Första veckan med en ledig tid (max 8 veckor fram), så att kunden inte möter en tom vecka.
+// Veckor från den här veckan till datumets vecka (+12 h tål sommartidsbyte), och sista veckan i bokningsfönstret.
+const veckaFor = datum => Math.floor((fromIso(datum) - mandag(0) + 432e5) / (7 * 864e5));
+const sistaVecka = () => veckaFor(iso(new Date(Date.now() + 60 * 864e5)));
+// Första veckan med en ledig tid, så att kunden inte möter en tom vecka.
 function forstaLedigaVecka() {
-  for (let v = 0; v <= 8; v++) {
+  for (let v = 0, sista = sistaVecka(); v <= sista; v++) {
     const m = mandag(v);
     for (let i = 0; i < 7; i++) { const d = new Date(m); d.setDate(d.getDate() + i); if (lediga(iso(d)).length) return v; }
   }
@@ -293,7 +296,7 @@ function vyBokningssida() {
     <div class="right">
       <div class="wkhead">
         <button data-act="vecka" data-d="-1" ${V.vecka <= 0 ? "disabled" : ""} aria-label="Föregående vecka">‹</button>
-        <button data-act="vecka" data-d="1" ${V.vecka >= 8 ? "disabled" : ""} aria-label="Nästa vecka">›</button>
+        <button data-act="vecka" data-d="1" ${V.vecka >= sistaVecka() ? "disabled" : ""} aria-label="Nästa vecka">›</button>
         <h2>${start.toLocaleDateString("sv-SE", { day: "numeric", month: "short" })} – ${slut.toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" })}</h2>
       </div>
       <p class="sub">Tider i Europe/Stockholm</p>
@@ -306,10 +309,11 @@ function vyBokningssida() {
   </div>`;
 }
 
+const narText = (datum, t) => `${S.titel} · ${langt(datum)}, ${hhmm(t)}–${hhmm(t + S.min)}`;
 function visaFormular(datum, t) {
-  $("#modal").innerHTML = `<form class="modal" id="bokform" data-d="${datum}" data-t="${t}" novalidate>
+  $("#modal").innerHTML = `<form class="modal" id="bokform" data-d="${datum}" data-t="${t}" data-min="${S.min}" novalidate>
     <h2 id="modal-h">Boka tid</h2>
-    <div class="when">${esc(S.titel)} · ${esc(langt(datum))}, ${hhmm(t)}–${hhmm(t + S.min)}</div>
+    <div class="when">${esc(narText(datum, t))}</div>
     <div class="row">
       <label class="f"><span>Förnamn *</span><input name="fornamn" required autocomplete="given-name"></label>
       <label class="f"><span>Efternamn *</span><input name="efternamn" required autocomplete="family-name"></label>
@@ -360,7 +364,7 @@ function vyKalender() {
   const H0 = Math.floor(Math.min(420, ...oppna.map(s => minuter(s.fran)), ...veckans.map(b => b.start)) / 60);
   const H1 = Math.ceil(Math.max(1080, ...oppna.map(s => minuter(s.till)), ...veckans.map(b => b.start + b.min)) / 60);
   const idag = iso(new Date());
-  const valt = hitta(V.valt);
+  const valt = veckans.find(b => b.id === V.valt); // bara i veckan som visas
   return app("kalender", `<h1>Veckovy</h1><p class="sub">Randigt = bokningsbar tid enligt bokningsschemat. Blått = bokat.</p>${VARNING}
     <div class="wkhead"><button data-act="kalvecka" data-d="-1" aria-label="Föregående vecka">‹</button><button data-act="kalvecka" data-d="1" aria-label="Nästa vecka">›</button>
       <h2>${start.toLocaleDateString("sv-SE", { month: "long", year: "numeric" })}</h2></div>
@@ -490,13 +494,17 @@ document.addEventListener("submit", e => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.epost)) return $("#err").textContent = "Kontrollera e-postadressen.";
   const datum = f.dataset.d, t = Number(f.dataset.t);
   if (!lediga(datum).includes(t)) return $("#err").textContent = "Tiden hann bli bokad. Välj en annan.";
+  if (Number(f.dataset.min) !== S.min) { // ändrad i en annan flik: kunden ska se den nya sluttiden först
+    f.dataset.min = S.min; f.querySelector(".when").textContent = narText(datum, t);
+    return $("#err").textContent = `Bokningens längd har ändrats till ${langd(S.min)}. Kontrollera tiden och boka igen.`;
+  }
   const b = { id: "g" + Date.now(), datum, start: t, min: S.min, ...v, restid: V.restid };
   S.bokningar.push(b);
   mejl(b.epost, `Inbjudan: ${S.titel} med Bildfabriken, ${kort(datum)} ${hhmm(t)}`, `Din bokning är klar.\n\n${detaljer(b)}\n\nAvboka: svara Nej på inbjudan.`, b.id, "inbjudan");
   mejl(FOTOGRAF, `Ny bokning: ${S.titel} (${namn(b)}), ${kort(datum)} ${hhmm(t)}`, `${namn(b)} har bokat en tid.\n\n${detaljer(b)}`, b.id, "info");
   spara(); V.ifyllt = null;
   $("#modal").close();
-  V.kalVecka = Math.floor((fromIso(datum) - mandag(0) + 432e5) / (7 * 864e5)); // fotografvyn visar veckan med nya bokningen (+12 h tål sommartidsbyte)
+  V.kalVecka = veckaFor(datum); // fotografvyn visar veckan med nya bokningen
   V.valt = b.id;
   visaTelefon(b);
   location.hash = "#/bokad/" + b.id;
