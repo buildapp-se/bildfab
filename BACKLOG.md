@@ -3,16 +3,16 @@
 Från granskningen 2026-10-28. P1 rättat samma dag.
 
 ## P3
-- `uppskattadTid()` i mvp: stäm av timmarna med Bildfab.
-- mobil: restid räknas via kontoret, inte mellan jobb. Medvetet tak (`ponytail:` i `mobil/app.html`): mellan jobb kräver ett OSRM-anrop per granne och dag mot en demotjänst med 1 anrop/s. Görs i Worker-bygget, inte i demon.
-- Google- och Cal-demon är återskapade efter hjälpsidor, inte jämförda med riktiga konton. Skärmdumpar från ett riktigt konto skulle bekräfta utseendet.
+- [ ] `[P3]` `uppskattadTid()` i mvp: stäm av timmarna med Bildfab.
+- [ ] `[P3]` mobil: restid räknas via kontoret, inte mellan jobb. Medvetet tak (`ponytail:` i `mobil/app.html`): mellan jobb kräver ett OSRM-anrop per granne och dag mot en demotjänst med 1 anrop/s. Görs i Worker-bygget, inte i demon.
+- [ ] `[P3]` Google- och Cal-demon är återskapade efter hjälpsidor, inte jämförda med riktiga konton. Skärmdumpar från ett riktigt konto skulle bekräfta utseendet.
 
-- mobil/ i 390 px: CLS 0,229 (före och efter 2026-11-25). Länkarna i sidhuvudet radbryts från två till tre rader när Roboto Mono ersätter reservtypsnittet (Consolas i Chromium på Windows). Mätt bara i Chromium på Windows; i telefoner är reservtypsnittet ett annat och skiftet är inte mätt. Val: `font-display: optional` (inget skift, men reservtypsnitt vid första besöket på långsamt nät) eller reserverad höjd på raden. Smakfråga, lämnad.
-- mobil/ vid 200 % zoom i 390 px (195 CSS px): 27 px sidledsscroll, för telefonramarna krymper aldrig under 60 % (249 px breda). Ett lägre golv gör texten i telefonerna mindre, vilket motverkar zoomen; `app.html` går att öppna direkt och har ingen sidledsscroll. Smakfråga, lämnad.
+- [ ] `[P3]` mobil/ i 390 px: CLS 0,229 (före och efter 2026-11-25). Länkarna i sidhuvudet radbryts från två till tre rader när Roboto Mono ersätter reservtypsnittet (Consolas i Chromium på Windows). Mätt bara i Chromium på Windows; i telefoner är reservtypsnittet ett annat och skiftet är inte mätt. Val: `font-display: optional` (inget skift, men reservtypsnitt vid första besöket på långsamt nät) eller reserverad höjd på raden. Smakfråga, lämnad.
+- [ ] `[P3]` mobil/ vid 200 % zoom i 390 px (195 CSS px): 27 px sidledsscroll, för telefonramarna krymper aldrig under 60 % (249 px breda). Ett lägre golv gör texten i telefonerna mindre, vilket motverkar zoomen; `app.html` går att öppna direkt och har ingen sidledsscroll. Smakfråga, lämnad.
 
-- mobil: Skicka går att trycka medan restiden räknas (upp till 20 s om tjänsterna hänger). Då antas 30 min enkel väg och fotografen ser "–" som restid tills hans app laddas om. Demotak: i Worker-bygget räknas restiden på servern före bokningen.
+- [ ] `[P3]` mobil: Skicka går att trycka medan restiden räknas (upp till 20 s om tjänsterna hänger). Då antas 30 min enkel väg och fotografen ser "–" som restid tills hans app laddas om. Demotak: i Worker-bygget räknas restiden på servern före bokningen.
 
-- google, cal, mobil: 24 timmars varsel och "i dag" räknas i besökarens tidszon, fast tiderna är svenska. Med webbläsaren i New York 9 december 13:30 svensk tid går 10 december 08:00 att boka i google (i Sverige: ingen tid den dagen). Samma rot: söndagen då sommartiden börjar går 02:00 att välja, om fotografen öppnat söndagsnatten. Demotak: i Worker-bygget räknas tiderna på servern i Europe/Stockholm.
+- [ ] `[P3]` google, cal, mobil: 24 timmars varsel och "i dag" räknas i besökarens tidszon, fast tiderna är svenska. Med webbläsaren i New York 9 december 13:30 svensk tid går 10 december 08:00 att boka i google (i Sverige: ingen tid den dagen). Samma rot: söndagen då sommartiden börjar går 02:00 att välja, om fotografen öppnat söndagsnatten. Demotak: i Worker-bygget räknas tiderna på servern i Europe/Stockholm.
 
 ## Rättat 2026-12-26, kvotbatch (grenen `kvot/2026-12-26`)
 Fynd från en läsande Codex-granskning, reproducerade i Chromium med låtsade restidssvar. Varje rättning har ett test: nio nya eller ändrade föll på gammal kod, och tidsgränstestet faller när gränsen tas bort ur `restid.js` (det gamla gjorde det inte). Testerna 52 av 52. Skärmdumpar av mvp Fotografvy, google bokningsrutan och mobil i 393 och 1280 px: ingen sidledsscroll, inga JS-fel.
