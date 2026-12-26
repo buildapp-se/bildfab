@@ -380,10 +380,10 @@ footer div { max-width: 1200px; margin: 0 auto; display: flex; justify-content: 
 
 <footer><div>
   <span>Bildfabriken · Brogatan 5, Umeå · info@bildfab.se</span>
-  <span>Demo av bokningsflöde. Data sparas bara i den här webbläsaren.</span>
+  <span>Demo av bokningsflöde. Data sparas bara i den här webbläsaren. Adressen skickas till OpenStreetMap för restiden, och + Google Kalender skickar företag, adress, tid och uppdrag till Google.</span>
 </div></footer>
 
-<script src="../restid.js?v=2026-12-23"></script>
+<script src="../restid.js?v=2026-12-26"></script>
 <script src="../helgdag.js?v=2026-12-08"></script>
 <script>
 const FOTOGRAFER = ["Fotograf A", "Fotograf B"];
@@ -420,11 +420,13 @@ function tillganglighet(d) {
 }
 
 // ---------- lagring ----------
+let minne = null; // lagringen är blockerad eller full: listan lever under besöket, som i de andra demona
 function laddaBokningar() {
+  if (minne) return minne;
   try { const r = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(r)) return r; } catch {}
   return demoData();
 }
-function sparaBokningar(b) { try { localStorage.setItem(STORE, JSON.stringify(b)); } catch {} }
+function sparaBokningar(b) { try { localStorage.setItem(STORE, JSON.stringify(b)); minne = null; } catch { minne = b; } }
 function demoData() {
   // n vardagar fram, som i de andra demona: "n dagar och sedan förbi helgen" gav samma måndag två gånger.
   const dag = n => { const d = new Date(); for (let k = 0; k < n;) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return iso(d); };
@@ -647,18 +649,19 @@ function tider(b) {
   return [f(start), f(slut), false];
 }
 function titel(b) { return `Foto: ${b.foretag} (${b.ref})`; }
-function beskrivning(b) {
+// ihop: för Google-länken. Adressen hamnar i webbhistorik och hos Google, så tillträde, fritext och kontakt stannar här.
+function beskrivning(b, ihop = false) {
   return [`${b.tjanst.join(", ")}${b.tillagg.length ? " + " + b.tillagg.join(", ") : ""}`,
     `Objekt: ${b.objekttyp}${b.yta ? ", " + b.yta.toLocaleString("sv-SE") + " kvm" : ""}, ${b.bilder} bilder`,
     b.fonster && `Tidsfönster: ${b.fonster}`,
     b.restid && `Restid: ${b.restid.min} min enkel väg från kontoret (${b.restid.km.toFixed(1).replace(".", ",")} km)`,
-    b.tilltrade && `Tillträde: ${b.tilltrade}`, b.ovrigt && `Övrigt: ${b.ovrigt}`,
-    `Kontakt: ${b.namn}, ${b.epost}${b.telefon ? ", " + b.telefon : ""}`, `Fotograf: ${b.fotograf}`].filter(Boolean).join("\n");
+    ...(ihop ? [`Kontakt och tillträde: se förfrågan ${b.ref}`] : [b.tilltrade && `Tillträde: ${b.tilltrade}`, b.ovrigt && `Övrigt: ${b.ovrigt}`,
+      `Kontakt: ${b.namn}, ${b.epost}${b.telefon ? ", " + b.telefon : ""}`]), `Fotograf: ${b.fotograf}`].filter(Boolean).join("\n");
 }
 function googleLank(b) {
   const [s, e, heldag] = tider(b);
   const p = new URLSearchParams({ action: "TEMPLATE", text: titel(b), dates: `${s}/${e}`,
-    ...(heldag ? {} : { ctz: "Europe/Stockholm" }), location: `${b.adress}, ${b.ort}`, details: beskrivning(b) });
+    ...(heldag ? {} : { ctz: "Europe/Stockholm" }), location: `${b.adress}, ${b.ort}`, details: beskrivning(b, true) });
   return "https://calendar.google.com/calendar/render?" + p;
 }
 // RFC 5545: rader över 75 oktetter viks med CRLF + mellanslag, utan att dela ett UTF-8-tecken.
@@ -724,7 +727,7 @@ function ritaLista() {
       </div>
       <button class="btn ghost sm" data-a="angra" style="align-self:flex-start">Ångra</button>`
       : `<div>Avböjd.</div><button class="btn ghost sm" data-a="angra" style="align-self:flex-start">Ångra</button>`;
-    return `<article class="req" data-ref="${esc(b.ref)}">
+    return `<article class="req" data-ref="${esc(b.ref)}" data-status="${b.status}">
       <div class="body">
         <div class="meta">${esc(b.ref)} · ${new Date(b.skapad).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" })} · <span class="tag ${b.status}">${STATUS[b.status]}</span></div>
         <h2>${esc(b.foretag)}</h2>
@@ -749,6 +752,7 @@ $("#list").addEventListener("click", e => {
   const kort = knapp.closest(".req");
   const alla = laddaBokningar();
   const b = alla.find(x => x.ref === kort.dataset.ref);
+  if (b?.status !== kort.dataset.status) return ritaLista(); // besvarad eller återställd i en annan flik: visa läget som det är
   const a = knapp.dataset.a;
   if (a === "bekrafta") {
     const valtDatum = kort.querySelector('[data-f="datum"]').value, fotograf = kort.querySelector('[data-f="fotograf"]').value;
@@ -765,7 +769,7 @@ $("#list").addEventListener("click", e => {
   if (a === "ics") return laddaNerIcs(b);
   sparaBokningar(alla); ritaLista();
 });
-$("#reset").onclick = () => { try { localStorage.removeItem(STORE); } catch {} ritaLista(); };
+$("#reset").onclick = () => { minne = null; try { localStorage.removeItem(STORE); } catch {} ritaLista(); };
 
 // ---------- routing ----------
 function route() {
