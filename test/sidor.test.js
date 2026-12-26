@@ -343,3 +343,110 @@ test("mvp: hela förfrågan, fokus på tackrubriken och rätt kalenderfil", asyn
   assert.ok(ics.includes(`DTSTART;TZID=Europe/Stockholm:${dag}T090000\r\nDTEND;TZID=Europe/Stockholm:${dag}T113000\r\n`), ics);
   assert.ok(ics.includes("SUMMARY:Foto: Öhmans\\; Mäklare\\, AB (BF-1042)\r\n"), ics);
 });
+
+// ---------- kvotbatch 2026-12-26 ----------
+// En flik till i samma webbläsare, med samma lagring och klocka.
+const flikTill = async (p, url) => { const q = await p.context().newPage(); await q.goto("http://bildfab.test/" + url); return q; };
+
+test("mvp: Google-länken bär inte portkod, fritext eller kontaktuppgifter, .ics gör det", async (t) => {
+  const p = await sida(t, "mvp/index.html");
+  const [lank, ics] = await p.evaluate(() => {
+    const b = { ...demoData()[1], ref: "BF-9", tilltrade: "Portkod 4711", ovrigt: "Larm 9876", telefon: "070 123 45 67", epost: "anna@example.se" };
+    return [decodeURIComponent(googleLank(b).replaceAll("+", " ")), icsText(b).replace(/\r\n /g, "")];
+  });
+  for (const hemligt of ["4711", "9876", "070 123 45 67", "anna@example.se", "Erik Demo"]) assert.ok(!lank.includes(hemligt), hemligt + " i " + lank);
+  assert.match(lank, /Restid|Tidsfönster/);
+  assert.match(lank, /BF-9/);
+  assert.ok(ics.includes("Portkod 4711") && ics.includes("070 123 45 67"), ics);
+});
+
+test("mvp: förfrågan finns i fotografvyn även när lagringen är full", async (t) => {
+  const p = await sida(t, "mvp/index.html");
+  await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+  await p.locator("label.card").first().click();
+  await p.evaluate(() => { form.adress.value = "Björkvägen 4"; valdaDatum = ["2026-12-14"]; steg = 3; visaSteg(); });
+  await fyll(p, { foretag: "Demomäklarna", namn: "Anna Öhman", epost: "anna@example.se" });
+  await p.locator("[name=gdpr]").check();
+  await p.click("#send");
+  await vantaText(p, "#klar-ref", /BF-1042/);
+  await p.click("text=Se den i fotografvyn");
+  await p.locator("[data-ref='BF-1042'] [data-a=avboj]").click({ timeout: 3000 });
+  await vantaText(p, "[data-ref='BF-1042'] .tag", /Avböjd/);
+});
+
+test("mvp: en inaktuell flik ändrar inte en förfrågan som redan är besvarad", async (t) => {
+  const p = await sida(t, "mvp/index.html#fotograf");
+  const q = await flikTill(p, "mvp/index.html#fotograf");
+  await p.locator("[data-ref='BF-1041'] [data-a=bekrafta]").click();
+  const status = () => p.evaluate(() => laddaBokningar().find((b) => b.ref === "BF-1041").status);
+  await q.locator("[data-ref='BF-1041'] [data-a=avboj]").click();
+  assert.equal(await status(), "bekraftad");
+  assert.equal(await q.textContent("[data-ref='BF-1041'] .tag"), "Bekräftad", "kortet visar den nya statusen");
+  await q.locator("[data-ref='BF-1041'] [data-a=angra]").click();
+  assert.equal(await status(), "ny", "med rätt status går det");
+});
+
+test("mobil: när vald dag stängs följer klockslaget inte med till en annan dag", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  const q = await flikTill(p, "mobil/app.html?roll=fotograf");
+  await fyll(p, ANNA);
+  await p.fill("#adress", "Björkvägen 4, Umeå");
+  await vantaText(p, "#restid", /15 min enkel/);
+  await p.click("[data-dag='2026-12-15']");
+  await p.click("[data-tid='600']");
+  assert.ok(await p.isEnabled("#skicka"));
+  await q.evaluate(() => { S = ladda(); S.ledigt = [{ fran: "2026-12-15", till: "2026-12-15" }]; spara(); });
+  await p.waitForFunction(() => M.datum !== "2026-12-15", null, { timeout: 5000 });
+  assert.equal(await p.evaluate(() => M.tid), null);
+  assert.equal(await p.textContent("#skicka"), "Välj dag och tid");
+});
+
+test("mobil: en orörd flik skriver inte över en annan fliks utkast", async (t) => {
+  const p = await sida(t, "mobil/app.html");
+  const q = await flikTill(p, "mobil/app.html");
+  const r = await flikTill(p, "mobil/app.html?roll=fotograf");
+  await q.fill("#adress", "Björkvägen 4, Umeå");
+  await q.fill("[name=namn]", ANNA.namn);
+  await r.evaluate(() => { S = ladda(); S.ledigt = [{ fran: "2026-12-15", till: "2026-12-15" }]; spara(); });
+  await p.waitForFunction(() => S.ledigt, null, { timeout: 5000 });
+  await q.reload();
+  assert.equal(await q.inputValue("#adress"), "Björkvägen 4, Umeå");
+  assert.equal(await q.inputValue("[name=namn]"), ANNA.namn);
+  await q.click("[data-kund=arkitekt]");
+  await q.reload();
+  assert.equal(await q.getAttribute("[data-kund=arkitekt]", "aria-pressed"), "true", "egna val sparas fortfarande");
+});
+
+test("google: ändrad längd medan rutan är öppen måste ses innan bokningen går igenom", async (t) => {
+  const p = await sida(t, "google/index.html");
+  const q = await flikTill(p, "google/index.html#/installningar");
+  await p.click("[data-act=vecka][data-d='1']"); // hel ledig vecka: 08:00 finns för båda längderna
+  await p.locator("[data-act=valjtid][data-t='480']").first().click();
+  await fyll(p, GOO);
+  assert.match(await p.textContent("#modal .when"), /08:00–10:00/);
+  await q.selectOption("[data-set=min]", "60");
+  await p.waitForFunction(() => S.min === 60);
+  await p.click("#bokform button[type=submit]");
+  assert.match(await p.textContent("#err"), /Bokningens längd har ändrats/);
+  assert.match(await p.textContent("#modal .when"), /08:00–09:00/);
+  assert.equal(await p.evaluate(() => S.bokningar.length), 1);
+  await p.click("#bokform button[type=submit]");
+  await vantaText(p, "h1", /Du har bokat/);
+  assert.equal(await p.evaluate(() => S.bokningar.at(-1).min), 60);
+});
+
+test("google: veckopilen når hela 60-dagarsfönstret", async (t) => {
+  const p = await sida(t, "google/index.html", { tid: "2026-12-26T12:00:00+01:00" });
+  assert.equal(await p.evaluate(() => lediga("2027-02-22").length), 3);
+  for (let i = 0; i < 12 && await p.isEnabled("[data-act=vecka][data-d='1']"); i++) await p.click("[data-act=vecka][data-d='1']");
+  assert.equal(await p.locator("[data-act=valjtid][data-d='2027-02-22']").count(), 3);
+  assert.equal(await p.evaluate(() => V.vecka), 9, "och inte längre");
+});
+
+test("google Veckovy: en bokning i en annan vecka visas inte och går inte att ta bort", async (t) => {
+  const p = await sida(t, "google/index.html#/kalender");
+  await p.click(".ev");
+  assert.equal(await p.locator("[data-act=fotoavboka]").count(), 1);
+  await p.click("[data-act=kalvecka][data-d='1']");
+  assert.equal(await p.locator("[data-act=fotoavboka]").count(), 0);
+});
