@@ -1,5 +1,5 @@
 ---
-reviewedAt: 2026-12-23
+reviewedAt: 2026-12-26
 ---
 # Handoff
 
@@ -62,3 +62,5 @@ Verifierat lokalt i Chromium: axe-core färgkontrast och scrollable-region-focus
 **2026-12-23, användarpass** (worktree `C:\dev\_wt\bildfab-1223l`, grenen `kvot4/2026-12-23`, klar): demosidorna använda som kund och fotograf, och all källkod läst. Elva fel rättade, se BACKLOG "användarpass". Nytt: `test/sidor.test.js` kör sidornas flöden i webbläsare, se Tester i CONTEXT; sidskripten hade inga tester i repot förut. `restid.js` ändrad, så `?v=2026-12-23`. Mutationstestet är inte omkört efter ändringen i `restid.js`. Pushad till main som `acf12f5` och live verifierad (Sundsvall: 209 min enkel väg från de riktiga tjänsterna, förklaringen visas). Inte prövat: riktig telefon, och ingen oberoende granskning av diffen (inget Agent-verktyg i sessionen). Skripten ligger i `%TEMP%\aifabriken-lanes\kvot4-bildfab\`.
 
 **2026-12-23, round 5 review** (worktree `C:\dev\_wt\bildfab-1223r`, grenen `kvot5/2026-12-23`, borttagen efter push, klar): oberoende granskning av användarpasset ovan. Två fel i mobil rättade, se BACKLOG "round 5 review". Granskat utan fynd: `restid.js`, cal, google, mvp, utkast sparade före dagens ändringar (mobil), de ändrade testerna. Inget återställt. Inte prövat: riktig telefon, och WebKit och Firefox efter rättningen. Skripten ligger i `%TEMP%\aifabriken-lanes\kvot5-bildfab\`.
+
+**2026-12-26, kvotbatch** (worktree `C:\dev\_wt\bildfab-1226c`, grenen `kvot/2026-12-26`, borttagna efter push, klar): tolv fynd från en läsande Codex-granskning, alla reproducerade. Tio rättade, se BACKLOG "kvotbatch", och två (tidszon och sommartid) lagda i P3 till Worker-bygget. `restid.js` ändrad, så `?v=2026-12-26`. Mutationstestet är inte omkört efter ändringen i `restid.js`. Inte prövat: riktig telefon, WebKit och Firefox.

@@ -12,6 +12,20 @@ Från granskningen 2026-10-28. P1 rättat samma dag.
 
 - mobil: Skicka går att trycka medan restiden räknas (upp till 20 s om tjänsterna hänger). Då antas 30 min enkel väg och fotografen ser "–" som restid tills hans app laddas om. Demotak: i Worker-bygget räknas restiden på servern före bokningen.
 
+- google, cal, mobil: 24 timmars varsel och "i dag" räknas i besökarens tidszon, fast tiderna är svenska. Med webbläsaren i New York 9 december 13:30 svensk tid går 10 december 08:00 att boka i google (i Sverige: ingen tid den dagen). Samma rot: söndagen då sommartiden börjar går 02:00 att välja, om fotografen öppnat söndagsnatten. Demotak: i Worker-bygget räknas tiderna på servern i Europe/Stockholm.
+
+## Rättat 2026-12-26, kvotbatch (grenen `kvot/2026-12-26`)
+Fynd från en läsande Codex-granskning, reproducerade i Chromium med låtsade restidssvar. Varje rättning har ett test: nio nya eller ändrade föll på gammal kod, och tidsgränstestet faller när gränsen tas bort ur `restid.js` (det gamla gjorde det inte). Testerna 52 av 52. Skärmdumpar av mvp Fotografvy, google bokningsrutan och mobil i 393 och 1280 px: ingen sidledsscroll, inga JS-fel.
+- mvp: "+ Google Kalender" skickade portkod, fritext och kundens namn, e-post och telefon i webbadressen. Nu står det "se förfrågan BF-..." i stället, och sidfoten säger vad som skickas vart. `.ics` har allt kvar, den stannar på datorn.
+- mvp: med full eller blockerad lagring visades kvittot BF-1042 men förfrågan fanns inte i Fotografvy. Nu lever listan under besöket, som i de andra demona (inte efter omladdning).
+- mvp: en inaktuell flik kunde avböja eller boka om en redan bekräftad förfrågan. Nu ritas listan om med rätt status och inget ändras.
+- mobil: när vald dag stängdes flyttades valet till en annan dag med samma klockslag, redo att skickas. Nu måste tiden väljas igen.
+- mobil: en orörd flik skrev över en annan fliks påbörjade bokning när fotografen ändrade sina tider. Nu sparas utkastet bara efter kundens egna ändringar.
+- google: ändrades längden medan bokningsrutan var öppen blev bokningen en annan längd än den som visades. Nu visas den nya sluttiden och kunden får boka igen.
+- google: veckopilen stannade efter åtta veckor, så de sista dagarna i 60-dagarsfönstret gick inte att nå från torsdag till söndag.
+- google Veckovy: en vald bokning låg kvar med "Ta bort bokningen" när man bytte vecka. Nu visas den bara i sin egen vecka.
+- restid: ett borttaget adressfält (byte Mäklare/Arkitekt) slog ändå upp adressen, så samma adress frågades två gånger. Nu inget anrop, och samma adress delar ett uppslag som är på väg.
+
 ## Rättat 2026-12-23, round 5 review (grenen `kvot5/2026-12-23`)
 Oberoende granskning av användarpasset nedan: hela diffen från `5d16a3a`, och gammal och ny version körda bredvid varandra i Chromium med låtsade restidssvar, 393 och 1280 px. Två fel, båda införda samma dag, med test som faller utan rättningen. Testerna 42 av 42.
 - mobil: vald tid försvann när adressen rättades. Medan restiden räknas antas 30 min resa, och en tid som bara ryms med kortare resa släpptes och kom inte tillbaka (demodatan: 13:00 samma dag som jobbet 10:00). Nu läggs den tillbaka när svaret kommit, om den ryms och ingen annan dag eller tid valts.
