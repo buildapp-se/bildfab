@@ -12,19 +12,22 @@ const KALLA = fs.readFileSync(path.join(__dirname, "..", "restid.js"), "utf8");
 // (som får returnera ett löfte, för att hålla inne ett svar) när flera uppslag pågår samtidigt. Anropade URL:er hamnar i urls.
 function ladda(svar = []) {
   const urls = [], timers = [];
-  const signaler = [];
+  const granser = [];
+  // Låtsad AbortSignal.timeout: testet bestämmer när tiden är ute med granser[i].slut().
+  const AbortSignal = { timeout: (ms) => { const c = new AbortController(); granser.push({ ms, slut: () => c.abort() }); return c.signal; } };
   const fetch = async (url, opt) => {
-    urls.push(url); signaler.push(opt?.signal);
-    const s = await (typeof svar === "function" ? svar(url) : svar.shift());
+    urls.push(url);
+    const avbruten = new Promise((_, nej) => opt?.signal?.addEventListener("abort", () => nej(new DOMException("", "TimeoutError"))));
+    const s = await Promise.race([typeof svar === "function" ? svar(url) : svar.shift(), avbruten]);
     if (!s) throw new Error("oväntat anrop: " + url);
     if (s.natfel) throw new TypeError("Failed to fetch");
     return { ok: s.ok ?? true, json: async () => { if (s.trasig) throw new SyntaxError("Unexpected token <"); return s.body; } };
   };
   const setTimeout = (fn, ms) => { const t = { fn, ms, stoppad: false }; timers.push(t); return t; };
   const clearTimeout = (t) => { if (t) t.stoppad = true; };
-  const api = new Function("fetch", "setTimeout", "clearTimeout",
-    KALLA + "\nreturn { KONTOR, restidCache, restid, restidText, kopplaRestid };")(fetch, setTimeout, clearTimeout);
-  return { ...api, urls, timers, svar, signaler };
+  const api = new Function("fetch", "setTimeout", "clearTimeout", "AbortSignal",
+    KALLA + "\nreturn { KONTOR, restidCache, restid, restidText, kopplaRestid };")(fetch, setTimeout, clearTimeout, AbortSignal);
+  return { ...api, urls, timers, svar, granser };
 }
 
 const PLATS = [{ lat: "63.83", lon: "20.26", display_name: "Storgatan 22, Umeå" }];
@@ -52,7 +55,7 @@ test("restid: cachar per adress oavsett skiftläge och mellanslag runt", async (
   const andra = await r.restid("  STORGATAN 22, umeå ");
   assert.equal(andra, forsta);
   assert.equal(r.urls.length, 2, "andra anropet ska inte gå ut på nätet");
-  assert.equal(r.restidCache["storgatan 22, umeå"], forsta);
+  assert.equal(await r.restidCache["storgatan 22, umeå"], forsta);
 });
 
 test("restid: misslyckade uppslag cachas inte", async () => {
@@ -71,14 +74,22 @@ test("restid: tydliga fel för varje sätt det kan gå fel", async () => {
 });
 
 // Nätfel gav "Failed to fetch" på engelska i gränssnittet, och ett svar som aldrig kom lät "Räknar ..." stå kvar.
-test("restid: nätfel och trasigt svar blir svenska fel, varje anrop har tidsgräns", async () => {
+test("restid: nätfel och trasigt svar blir svenska fel", async () => {
   await assert.rejects(ladda([{ natfel: true }]).restid("Storgatan 22"), { message: "Adresstjänsten svarar inte" });
   await assert.rejects(ladda([{ trasig: true }]).restid("Storgatan 22"), { message: "Adresstjänsten svarar inte" });
   await assert.rejects(ladda([{ body: PLATS }, { natfel: true }]).restid("Storgatan 22"), { message: "Vägtjänsten svarar inte" });
-  const r = ladda(lyckat());
-  await r.restid("Storgatan 22");
-  assert.equal(r.signaler.length, 2);
-  assert.ok(r.signaler.every(s => s instanceof AbortSignal), "båda anropen ska ha en AbortSignal");
+});
+
+test("restid: ett svar som aldrig kommer avbryts efter 10 s, i båda anropen", async () => {
+  const aldrig = new Promise(() => {});
+  for (const [svar, fel] of [[[aldrig], "Adresstjänsten svarar inte"], [[{ body: PLATS }, aldrig], "Vägtjänsten svarar inte"]]) {
+    const antal = svar.length, r = ladda(svar), p = r.restid("Storgatan 22");
+    p.catch(() => {});
+    await new Promise(setImmediate);
+    assert.deepEqual(r.granser.map((g) => g.ms), Array(antal).fill(10000));
+    r.granser.at(-1).slut();
+    await assert.rejects(p, { message: fel });
+  }
 });
 
 test("kopplaRestid: tjänst nere ger inget ortstips", async () => {
@@ -228,4 +239,23 @@ test("kopplaRestid: svar som kommer när fältet tagits bort ur sidan ignoreras"
   f.input.isConnected = false;
   await p;
   assert.deepEqual(f.klara, [null]);
+});
+
+test("kopplaRestid: ett borttaget fält slår inte upp, och samma adress delar ett pågående uppslag", async () => {
+  let slapp;
+  const grind = new Promise((ok) => { slapp = ok; });
+  const r = ladda((url) => url.includes("nominatim") ? grind : { body: VAG(600) });
+  const gammalt = falt(r), nytt = falt(r), tredje = falt(r);
+  gammalt.skriv("Storgatan 22");
+  gammalt.input.isConnected = false; // Mäklare/Arkitekt ritade om formuläret innan 900 ms gått
+  await gammalt.tick();
+  assert.equal(r.urls.length, 0);
+  nytt.skriv("Storgatan 22");
+  const a = nytt.tick();
+  tredje.skriv("storgatan 22 ");
+  const b = tredje.tick();
+  slapp({ body: PLATS });
+  await Promise.all([a, b]);
+  assert.equal(r.urls.length, 2, "ett uppslag: adress och väg");
+  assert.match(tredje.ut.textContent, /: 10 min enkel väg/);
 });
