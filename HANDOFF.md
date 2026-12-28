@@ -1,11 +1,13 @@
 ---
 schemaVersion: 1
-status: active
-currentGoal: "Demosidorna på https://buildapp.se/bildfab/ som underlag när Bildfabriken väljer bokningslösning."
-nextAction: "Fråga Bildfab om fotografen måste godkänna varje bokning, det avgör valet av lösning, och stäm av timmarna i uppskattadTid()."
-blockers: ["Svar från Bildfab"]
-reviewedAt: 2026-12-26
+status: done
+currentGoal: "Avslutat 2026-12-28, inte längre aktuellt. Demosidorna ligger kvar på https://buildapp.se/bildfab/."
+nextAction: "Inget, projektet är avslutat."
+blockers: []
+reviewedAt: 2026-12-28
 ---
+**2026-12-28, avslutat.** Patrik: inte längre aktuellt. Texten nedan är historik, inget väntar på svar från Bildfab. Ingen kodändring.
+
 # Handoff
 
 **Läge:** publicerat på https://buildapp.se/bildfab/ (noindex). Mobildemon verifierad live: bokning, pling, ja, bekräftelse-pling. Övriga sidor laddar utan JS-fel.
