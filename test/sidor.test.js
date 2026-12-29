@@ -1,12 +1,12 @@
 // Flödestester för demosidorna i en riktig webbläsare. Kör: node --test test/sidor.test.js
-// Repot har inget package.json: playwright-core lånas från aifabriken (eller en egen installation).
+// Repot har inget package.json: playwright-core lånas från elwyn-dash/fabrik (eller en egen installation).
 // Alla anrop besvaras härifrån, så inget går ut på nätet. Klockan börjar onsdag 9 december 2026 kl. 09.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { chromium } = (() => { try { return require("playwright-core"); } catch { return require("C:/dev/aifabriken/node_modules/playwright-core"); } })();
+const { chromium } = (() => { try { return require("playwright-core"); } catch { return require("C:/dev/elwyn-dash/fabrik/node_modules/playwright-core"); } })();
 const ROT = path.join(__dirname, "..");
 const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 let browser;
